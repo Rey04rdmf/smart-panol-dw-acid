@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Pañol - Asistente de Gestión por Voz e IA</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.03); }
+        }
+        .pulse-active { animation: pulse-glow 2s infinite ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
+
+    <!-- BARRA SUPERIOR EJECUTIVA -->
+    <header class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex flex-wrap justify-between items-center shadow-lg">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-xl shadow">
+                🎙️
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                    SMART PAÑOL <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2.5 py-0.5 rounded-full border border-emerald-500/30">IA + Voz</span>
+                </h1>
+                <p class="text-xs text-slate-400">Asistente de Pañol y Trazabilidad de Maquinaria • IFTS 33</p>
+            </div>
+        </div>
+        
+        <!-- SELECTOR DE ENTORNO DUAL -->
+        <div class="flex items-center bg-slate-900 p-1.5 rounded-xl border border-slate-700 space-x-2 mt-3 sm:mt-0">
+            <button id="tab-operativo" onclick="cambiarTab('operativo')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow">
+                Mostrador Tótem (En Vivo)
+            </button>
+            <button id="tab-analitico" onclick="cambiarTab('analitico')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white">
+                Dashboard BI (Modo Analítico)
+            </button>
+        </div>
+
+        <div class="flex items-center space-x-3 mt-3 sm:mt-0">
+            <span id="badge-servidor" class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Sistema Listo
+            </span>
+            <button onclick="ejecutarReset()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition flex items-center gap-1">
+                🔄 Reset Demo
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ================================================================= -->
+        <!-- PESTAÑA 1: MODO OPERATIVO (EL TÓTEM EN VIVO)                      -->
+        <!-- ================================================================= -->
+        <div id="seccion-operativo" class="space-y-6">
+            
+            <!-- TARJETA DEL TÓTEM DE VOZ -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Columna Izquierda: Micrófono y Visualizador -->
+                <div class="lg:col-span-5 bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                                <span>🎙️</span> Tótem de Pañol por Voz
+                            </h2>
+                            <span class="text-xs bg-slate-700 text-slate-300 px-2 py-1 rounded">Rol A (Ian) + Rol B (Reinaldo)</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-4">
+                            Presiona el botón para hablar, o selecciona una de las <strong>frases reales de obra del benchmark</strong> de Ian para probar la lógica transaccional.
+                        </p>
+
+                        <!-- Visualizador de Audio (Canvas Web Audio API) -->
+                        <div class="bg-slate-950 rounded-xl p-3 border border-slate-700 mb-4">
+                            <div class="flex justify-between text-xs text-slate-400 mb-1">
+                                <span>Espectro Acústico en Vivo</span>
+                                <span id="label-audio-status" class="text-emerald-400">En espera</span>
+                            </div>
+                            <canvas id="canvas-audio" width="380" height="70" class="w-full rounded bg-slate-900"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Botones de Acción de Voz -->
+                    <div class="space-y-3">
+                        <div class="flex gap-2">
+                            <button id="btn-mic" onclick="toggleMicrofono()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                                <span id="icon-mic">🎤</span> <span id="text-mic">Iniciar Grabación</span>
+                            </button>
+                            <button onclick="reproducirUltimaRespuesta()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-4 rounded-xl border border-slate-600 flex items-center justify-center text-lg" title="Repetir audio de respuesta">
+                                🔊
+                            </button>
+                        </div>
+
+                        <!-- Selector Rápido de Casos Reales del Benchmark de Ian -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Pruebas Rápidas de Obra (20 Casos Oficiales):</label>
+                            <select id="select-casos" onchange="cargarCasoPrueba(this.value)" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg p-2.5 focus:ring-emerald-500 focus:border-emerald-500">
+                                <option value="">-- Seleccionar caso de prueba --</option>
+                                <option value="Che capataz, soy Carlos Gómez legajo 1042, me llevo el trompito a losa 2">Caso 02: Retiro trompito (Jerga -> Hormigonera) [1042]</option>
+                                <option value="Me llevo el rotomartillo ROT-02 a frente de obra, soy legajo 1042">Caso 06: Retiro con código visual ROT-02 [1042]</option>
+                                <option value="Hola soy Juan Pérez 4055 me llevo la bobcat a fundaciones">Caso 01: Retiro bobcat (Jerga -> Minicargadora)</option>
+                                <option value="Buenas, soy legajo 2110 Martín Rodríguez, retiro la chancha para hormigonado">Caso 03: Retiro chancha (Jerga -> Vibrador)</option>
+                                <option value="Retiro la amoladora AMO-01 para taller, soy Lucas Benítez 3320">Caso Colisión (RN-01): AMO-01 ya en uso (Bloqueo)</option>
+                                <option value="Soy Raúl Benítez legajo 1015, me llevo la amoladora a fundaciones">Caso Seguridad (RN-02): Operario suspendido por ART (Bloqueo)</option>
+                                <option value="Devuelvo el rotomartillo pero no anda más, tira chispas por el motor y recalienta">Caso Falla Crítica (RN-03 / AN-03): Derivación a Taller</option>
+                                <option value="Dejo el trompito, se le rompió la correa del motor y no gira el tambor">Caso Falla Grave: Rotura de correa (Avería)</option>
+                                <option value="Devuelvo el taladro, funciona bien pero tiene el mandril medio flojo">Caso Falla Leve: Mandril flojo (Preventivo)</option>
+                                <option value="Hola, ¿tienen algún rotomartillo disponible para retirar ahora?">Caso 17: Consulta de Stock disponible</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Consola de Transcripción y Respuesta -->
+                <div class="lg:col-span-7 bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider">Consola de Procesamiento NLU & DB</h3>
+                            <span id="badge-intent" class="text-xs bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-mono">EN ESPERA</span>
+                        </div>
+
+                        <!-- Transcripción Bruta -->
+                        <div class="mb-3">
+                            <label class="text-xs text-slate-400 block mb-1">Transcripción Reconocida (Whisper ASR):</label>
+                            <div id="box-transcripcion" class="bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-slate-200 font-mono min-h-[44px]">
+                                "Che capataz, soy Carlos Gómez legajo 1042, me llevo el trompito a losa 2"
+                            </div>
+                        </div>
+
+                        <!-- Extracción NLU (Pydantic / Ian) -->
+                        <div class="mb-3">
+                            <label class="text-xs text-slate-400 block mb-1">Extracción Semántica Normalizada (Ollama / Qwen 3.5):</label>
+                            <pre id="box-nlu" class="bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-emerald-400 font-mono overflow-x-auto max-h-[110px]">{
+  "intencion": "RETIRAR",
+  "legajo": 1042,
+  "operario": "Carlos Gómez",
+  "maquinaria_canonica": "hormigonera",
+  "jerga_original": "trompito",
+  "sector": "LOSA_P2"
+}</pre>
+                        </div>
+                    </div>
+
+                    <!-- Respuesta del Asistente y Transacción -->
+                    <div id="box-resultado" class="bg-emerald-950/70 border border-emerald-700/60 rounded-xl p-4 mt-2">
+                        <div class="flex items-start gap-3">
+                            <span id="icon-resultado" class="text-2xl">✅</span>
+                            <div>
+                                <h4 id="titulo-resultado" class="text-sm font-bold text-emerald-300">Préstamo Confirmado</h4>
+                                <p id="mensaje-resultado" class="text-xs text-emerald-200 mt-0.5">
+                                    Préstamo asignado a Carlos Gómez (1042) para Losa Piso 2. Custodia transferida en base de datos.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- GRILLA DE INVENTARIO SEMAFÓRICA EN VIVO -->
+            <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span>📦</span> Parque de Maquinarias en Vivo (Semáforo Operativo)
+                        </h3>
+                        <p class="text-xs text-slate-400">Estado instantáneo del stock físico con validación en tiempo real.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="filtro-stock" onkeyup="filtrarTabla()" placeholder="Buscar por código, marca o modelo..." class="bg-slate-900 border border-slate-700 text-xs text-slate-200 px-3 py-2 rounded-lg focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-700 max-h-[380px]">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-900/90 uppercase text-slate-400 sticky top-0 border-b border-slate-700">
+                            <tr>
+                                <th class="py-3 px-4">Código</th>
+                                <th class="py-3 px-4">Herramienta / Modelo</th>
+                                <th class="py-3 px-4">Rubro</th>
+                                <th class="py-3 px-4">Estado en Vivo</th>
+                                <th class="py-3 px-4">Ubicación / Sector</th>
+                                <th class="py-3 px-4">Custodio Actual</th>
+                                <th class="py-3 px-4">Horómetro</th>
+                                <th class="py-3 px-4 text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-inventario" class="divide-y divide-slate-700/60">
+                            <!-- Filas dinámicas generadas por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- PESTAÑA 2: MODO ANALÍTICO (DASHBOARD BI - BENCHMARK EOU)          -->
+        <!-- ================================================================= -->
+        <div id="seccion-analitico" class="space-y-6 hidden">
+            
+            <!-- FILA 1: CABECERA CON LAS 3 TARJETAS DE KPIS PRINCIPALES -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- KPI A -->
+                <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">KPI A • Ocupación Global</span>
+                        <div class="text-3xl font-extrabold text-white mt-1">73.33%</div>
+                        <p class="text-xs text-emerald-400 mt-1">22 de 30 máquinas en obra activa</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl font-bold">
+                        🏗️
+                    </div>
+                </div>
+
+                <!-- KPI B -->
+                <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">KPI B • Desvío de Retención</span>
+                        <div class="text-3xl font-extrabold text-amber-400 mt-1">22.40 Hs</div>
+                        <p class="text-xs text-slate-400 mt-1">Demoras acumuladas fuera de turno</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center text-2xl font-bold">
+                        ⏱️
+                    </div>
+                </div>
+
+                <!-- KPI C -->
+                <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">KPI C • Costo Taller Acumulado</span>
+                        <div class="text-3xl font-extrabold text-rose-400 mt-1">$ 93.500</div>
+                        <p class="text-xs text-slate-400 mt-1">Repuestos y mano de obra mecánica</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center text-2xl font-bold">
+                        🛠️
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILA 2: DONA DE COMPOSICIÓN + TARJETAS DE UMBRAL CRÍTICO -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Gráfico de Dona -->
+                <div class="lg:col-span-6 bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
+                    <h3 class="text-sm font-bold text-white mb-1">Composición del Parque por Rubro Funcional</h3>
+                    <p class="text-xs text-slate-400 mb-4">Vista dw_panol_obra: vw_dashboard_dona_distribucion_parque</p>
+                    <div class="h-64 flex items-center justify-center">
+                        <canvas id="chart-dona"></canvas>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Umbral Crítico (Alertas Rojas / Amarillas) -->
+                <div class="lg:col-span-6 flex flex-col justify-between gap-4">
+                    <!-- Umbral 1 -->
+                    <div class="bg-rose-950/40 border border-rose-800/80 rounded-2xl p-5 flex items-start gap-4 shadow-lg">
+                        <div class="text-3xl">⚠️</div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs bg-rose-900 text-rose-300 font-bold px-2 py-0.5 rounded">ALERTA CRÍTICA</span>
+                                <h4 class="text-sm font-bold text-white">Service Preventivo Vencido (>100 hs)</h4>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1">
+                                <strong>HOR-01 (Hormigonera Trompito 130L)</strong> alcanzó <strong>112.50 hs</strong> acumuladas. Superó el límite de service de 100 hs. Riesgo de fundir engranajes.
+                            </p>
+                            <span class="inline-block mt-2 text-xs bg-rose-800/50 text-rose-200 px-2.5 py-1 rounded">
+                                Ubicación: Frente Fundaciones (Sector 2)
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Umbral 2 -->
+                    <div class="bg-amber-950/40 border border-amber-800/80 rounded-2xl p-5 flex items-start gap-4 shadow-lg">
+                        <div class="text-3xl">⏳</div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs bg-amber-900 text-amber-300 font-bold px-2 py-0.5 rounded">ALERTA OCIOSIDAD</span>
+                                <h4 class="text-sm font-bold text-white">Herramienta "Dormida" en Frente (>72 hs)</h4>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1">
+                                <strong>NIV-01 (Nivel Láser Bosch 360°)</strong> permanece retenido en Torre A sin movimiento por <strong>72 horas</strong> continuas. La fase de replanteo ya concluyó.
+                            </p>
+                            <span class="inline-block mt-2 text-xs bg-amber-800/50 text-amber-200 px-2.5 py-1 rounded">
+                                Ubicación: Torre Principal y Fachada (Piso 4)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILA 3: ANÁLISIS DE HORA PICO Y COMPARATIVA POR CUADRILLA -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Gráfico de Barras: Flujo Horario (Hora Pico 07:30 a 08:30) -->
+                <div class="lg:col-span-6 bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
+                    <h3 class="text-sm font-bold text-white mb-1">Flujo de Despacho y Devoluciones por Franja Horaria</h3>
+                    <p class="text-xs text-slate-400 mb-4">Detección de congestión de mostrador matutino (07:30 - 08:30 AM)</p>
+                    <div class="h-64">
+                        <canvas id="chart-flujo-horario"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico Combinado: Estimado vs Real por Cuadrilla -->
+                <div class="lg:col-span-6 bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
+                    <h3 class="text-sm font-bold text-white mb-1">Horas Estimadas vs Reales de Retención por Cuadrilla</h3>
+                    <p class="text-xs text-slate-400 mb-4">Auditoría de desvío operativo por grupo de trabajo</p>
+                    <div class="h-64">
+                        <canvas id="chart-cuadrillas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER EJECUTIVO -->
+    <footer class="bg-slate-800 border-t border-slate-700 px-6 py-3 text-center text-xs text-slate-400">
+        PROY-PANOL-VOZ-DB-001 • IFTS 33 • Rol 1: Reinaldo (DBA) • Rol 2: Frank (Audio) • Rol 3: Ian (Backend) • Rol 4: James (Frontend)
+    </footer>
+
+    <!-- LOGICA JAVASCRIPT INTEGRADA -->
+    <script>
+        // ESTADO DE INVENTARIO LOCAL (Simula DB si el servidor no está corriendo)
+        let inventarioData = [
+            { id: "ROT-01", modelo: "Rotomartillo Bosch GBH 2-28", rubro: "Demolición", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 48.5 },
+            { id: "ROT-02", modelo: "Rotomartillo Bosch GBH 2-28", rubro: "Demolición", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 76.0 },
+            { id: "AMO-01", modelo: "Amoladora DeWalt 4.5 pulg", rubro: "Corte y Amolado", estado: "EN_USO", sector: "SOLDADURA", custodio: "Carlos Gómez (1042)", horometro: 28.0 },
+            { id: "AMO-02", modelo: "Amoladora DeWalt 4.5 pulg", rubro: "Corte y Amolado", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 88.0 },
+            { id: "SEN-01", modelo: "Sensitiva Makita 14 pulg", rubro: "Corte y Amolado", estado: "EN_MANTENIMIENTO", sector: "TALLER MECÁNICO", custodio: "-", horometro: 95.0 },
+            { id: "HOR-01", modelo: "Hormigonera Menegotti 130L", rubro: "Hormigón", estado: "EN_USO", sector: "FUNDACIONES", custodio: "Juan Pérez (1011)", horometro: 112.5 },
+            { id: "NIV-01", modelo: "Nivel Láser Bosch 360", rubro: "Medición", estado: "EN_USO", sector: "TORRE_A", custodio: "Lucas Ferreyra (1022)", horometro: 14.0 },
+            { id: "DEM-01", modelo: "Demoledor DeWalt 10kg", rubro: "Demolición", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 64.0 },
+            { id: "VIB-01", modelo: "Vibrador de Inmersión Honda", rubro: "Hormigón", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 22.0 }
+        ];
+
+        let grabacionActiva = false;
+        let chartDona, chartHorario, chartCuadrillas;
+
+        // Inicialización al cargar la página
+        window.addEventListener('DOMContentLoaded', () => {
+            renderizarTabla();
+            inicializarCanvasAudio();
+            inicializarGraficos();
+            verificarConexionServidor();
+        });
+
+        // Alternar entre pestañas
+        function cambiarTab(tab) {
+            const secOp = document.getElementById('seccion-operativo');
+            const secAn = document.getElementById('seccion-analitico');
+            const btnOp = document.getElementById('tab-operativo');
+            const btnAn = document.getElementById('tab-analitico');
+
+            if (tab === 'operativo') {
+                secOp.classList.remove('hidden');
+                secAn.classList.add('hidden');
+                btnOp.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow";
+                btnAn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white";
+            } else {
+                secOp.classList.add('hidden');
+                secAn.classList.remove('hidden');
+                btnAn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow";
+                btnOp.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white";
+            }
+        }
+
+        // Renderizar tabla semafórica
+        function renderizarTabla() {
+            const tbody = document.getElementById('tbody-inventario');
+            tbody.innerHTML = '';
+
+            inventarioData.forEach(item => {
+                let badgeClass = "bg-emerald-950 text-emerald-400 border-emerald-800";
+                let badgeIcon = "🟢";
+                let btnAccion = `<button onclick="accionRapida('prestar', '${item.id}')" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-1 rounded">Prestar</button>`;
+
+                if (item.estado === "EN_USO") {
+                    badgeClass = "bg-amber-950 text-amber-400 border-amber-800";
+                    badgeIcon = "🟡";
+                    btnAccion = `<button onclick="accionRapida('devolver', '${item.id}')" class="text-xs bg-amber-600 hover:bg-amber-500 text-white px-2 py-1 rounded">Devolver</button>`;
+                } else if (item.estado === "EN_MANTENIMIENTO") {
+                    badgeClass = "bg-rose-950 text-rose-400 border-rose-800";
+                    badgeIcon = "🔴";
+                    btnAccion = `<button disabled class="text-xs bg-slate-700 text-slate-500 px-2 py-1 rounded cursor-not-allowed">En Taller</button>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-700/40 transition";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-4 font-mono font-bold text-white">${item.id}</td>
+                    <td class="py-2.5 px-4 text-slate-200">${item.modelo}</td>
+                    <td class="py-2.5 px-4 text-slate-400">${item.rubro}</td>
+                    <td class="py-2.5 px-4">
+                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold border px-2 py-0.5 rounded-full ${badgeClass}">
+                            <span>${badgeIcon}</span> ${item.estado}
+                        </span>
+                    </td>
+                    <td class="py-2.5 px-4 text-slate-300">${item.sector}</td>
+                    <td class="py-2.5 px-4 text-slate-300">${item.custodio}</td>
+                    <td class="py-2.5 px-4 font-mono ${item.horometro >= 100 ? 'text-rose-400 font-bold' : 'text-slate-300'}">${item.horometro} hs</td>
+                    <td class="py-2.5 px-4 text-center">${btnAccion}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Filtro de tabla
+        function filtrarTabla() {
+            const txt = document.getElementById('filtro-stock').value.toLowerCase();
+            const filas = document.querySelectorAll('#tbody-inventario tr');
+            filas.forEach(f => {
+                const contenido = f.innerText.toLowerCase();
+                f.style.display = contenido.includes(txt) ? '' : 'none';
+            });
+        }
+
+        // Cargar caso de prueba del benchmark de Ian
+        function cargarCasoPrueba(frase) {
+            if (!frase) return;
+            document.getElementById('box-transcripcion').innerText = `"${frase}"`;
+            procesarComandoVoz(frase);
+        }
+
+        // Simular o ejecutar comando de voz
+        async function procesarComandoVoz(frase) {
+            animarAudio(true);
+            document.getElementById('label-audio-status').innerText = "Procesando NLU...";
+            document.getElementById('label-audio-status').className = "text-amber-400";
+
+            // Intentar llamar al servidor local de Python si está activo
+            try {
+                const resp = await fetch('http://localhost:8000/api/voice/process', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ transcripcion: frase })
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    mostrarResultadoNLU(data.nlu_extraido, data.resultado_transaccion);
+                    animarAudio(false);
+                    return;
+                }
+            } catch (err) {
+                // Servidor no disponible: Usar emulación client-side idéntica
+            }
+
+            // Emulador de cliente (Idéntico a las reglas de Ian y Reinaldo)
+            setTimeout(() => {
+                const nlu = emularNlu(frase);
+                const resultado = emularTransaccionDb(nlu);
+                mostrarResultadoNLU(nlu, resultado);
+                animarAudio(false);
+            }, 600);
+        }
+
+        // Emulador de reglas NLU de Ian
+        function emularNlu(texto) {
+            const t = texto.toLowerCase();
+            let intencion = "RETIRAR";
+            if (t.includes("devuelvo") || t.includes("dejo") || t.includes("entrego")) intencion = "DEVOLVER";
+            if (t.includes("tienen") || t.includes("hay") || t.includes("stock")) intencion = "CONSULTAR_STOCK";
+
+            let legajo = 1042;
+            if (t.includes("1015") || t.includes("benítez") || t.includes("benitez")) legajo = 1015;
+            if (t.includes("1011") || t.includes("pérez") || t.includes("perez")) legajo = 1011;
+
+            let maquina = "rotomartillo";
+            if (t.includes("trompito") || t.includes("hormigonera")) maquina = "hormigonera";
+            if (t.includes("bobcat") || t.includes("minicargadora")) maquina = "minicargadora";
+            if (t.includes("chancha") || t.includes("vibrador")) maquina = "vibrador";
+            if (t.includes("amo-01") || t.includes("amoladora")) maquina = "amoladora";
+            if (t.includes("rot-02")) maquina = "ROT-02";
+
+            let falla = false;
+            let severidad = "NINGUNA";
+            if (t.includes("chispas") || t.includes("humo") || t.includes("recalienta")) {
+                falla = true; severidad = "CRITICA";
+            } else if (t.includes("correa") || t.includes("rompió")) {
+                falla = true; severidad = "GRAVE";
+            } else if (t.includes("mandril") || t.includes("flojo")) {
+                falla = true; severidad = "LEVE";
+            }
+
+            return {
+                intencion: intencion,
+                legajo: legajo,
+                maquinaria: maquina,
+                sector: t.includes("losa") ? "LOSA_P2" : "FUNDACIONES",
+                tiene_falla: falla,
+                severidad: severidad
+            };
+        }
+
+        // Emulador de reglas transaccionales de Reinaldo
+        function emularTransaccionDb(nlu) {
+            // Caso Regla RN-02: ART Suspendida
+            if (nlu.legajo === 1015) {
+                return {
+                    exito: false,
+                    codigo: "OPERARIO_BLOQUEADO_ART",
+                    mensaje: "BLOQUEO DE SEGURIDAD: El operario Raúl Benítez (1015) posee suspensión médica preventiva por ART. Despacho denegado."
+                };
+            }
+
+            // Caso Colisión RN-01: Herramienta en uso
+            if (nlu.maquinaria === "amoladora" || nlu.maquinaria === "AMO-01") {
+                const amo = inventarioData.find(i => i.id === "AMO-01");
+                if (amo && amo.estado === "EN_USO" && nlu.intencion === "RETIRAR") {
+                    return {
+                        exito: false,
+                        codigo: "CONFLICTO_HERRAMIENTA_EN_USO",
+                        mensaje: "CONFLICTO DE CUSTODIA: La amoladora AMO-01 ya se encuentra prestada en Soldadura por Carlos Gómez."
+                    };
+                }
+            }
+
+            // Caso Falla Crítica RN-03: Devolución con chispas
+            if (nlu.tiene_falla && nlu.severidad === "CRITICA") {
+                const rot = inventarioData.find(i => i.id === "ROT-02" || i.id === "ROT-01");
+                if (rot) {
+                    rot.estado = "EN_MANTENIMIENTO";
+                    rot.sector = "TALLER MECÁNICO (Cuarentena)";
+                    rot.custodio = "-";
+                }
+                renderizarTabla();
+                return {
+                    exito: true,
+                    codigo: "DEVOLUCION_DERIVACION_TALLER",
+                    mensaje: "AVERÍA CRÍTICA REGISTRADA: Herramienta derivada de urgencia a Taller Mecánico por chispas en motor. Bloqueada para nuevo despacho."
+                };
+            }
+
+            // Caso Despacho Normal
+            if (nlu.intencion === "RETIRAR") {
+                const item = inventarioData.find(i => i.estado === "DISPONIBLE");
+                if (item) {
+                    item.estado = "EN_USO";
+                    item.custodio = "Carlos Gómez (1042)";
+                    item.sector = nlu.sector;
+                    renderizarTabla();
+                    return {
+                        exito: true,
+                        codigo: "PRESTAMO_EXITOSO",
+                        mensaje: `Préstamo confirmado. ${item.modelo} (${item.id}) asignada a Carlos Gómez para ${nlu.sector}.`
+                    };
+                }
+            }
+
+            return {
+                exito: true,
+                codigo: "OPERACION_COMPLETADA",
+                mensaje: "Operación procesada correctamente en base de datos."
+            };
+        }
+
+        // Mostrar resultado en UI
+        function mostrarResultadoNLU(nlu, res) {
+            document.getElementById('badge-intent').innerText = nlu.intencion;
+            document.getElementById('box-nlu').innerText = JSON.stringify(nlu, null, 2);
+            
+            const boxRes = document.getElementById('box-resultado');
+            const iconRes = document.getElementById('icon-resultado');
+            const tituloRes = document.getElementById('titulo-resultado');
+            const msgRes = document.getElementById('mensaje-resultado');
+
+            msgRes.innerText = res.mensaje;
+
+            if (!res.exito) {
+                boxRes.className = "bg-rose-950/70 border border-rose-700/60 rounded-xl p-4 mt-2";
+                iconRes.innerText = "🛑";
+                tituloRes.className = "text-sm font-bold text-rose-300";
+                tituloRes.innerText = "Operación Bloqueada (" + res.codigo + ")";
+            } else if (res.codigo.includes("TALLER")) {
+                boxRes.className = "bg-amber-950/70 border border-amber-700/60 rounded-xl p-4 mt-2";
+                iconRes.innerText = "⚠️";
+                tituloRes.className = "text-sm font-bold text-amber-300";
+                tituloRes.innerText = "Derivación a Taller Técnico";
+            } else {
+                boxRes.className = "bg-emerald-950/70 border border-emerald-700/60 rounded-xl p-4 mt-2";
+                iconRes.innerText = "✅";
+                tituloRes.className = "text-sm font-bold text-emerald-300";
+                tituloRes.innerText = "Operación Exitosa (" + res.codigo + ")";
+            }
+
+            // Reproducir síntesis de voz en el navegador
+            hablarRespuesta(res.mensaje);
+        }
+
+        // Síntesis de voz rioplatense (SpeechSynthesis nativo)
+        function hablarRespuesta(texto) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(texto);
+                utter.lang = 'es-AR';
+                utter.rate = 1.05;
+                window.speechSynthesis.speak(utter);
+            }
+        }
+
+        function reproducirUltimaRespuesta() {
+            const txt = document.getElementById('mensaje-resultado').innerText;
+            hablarRespuesta(txt);
+        }
+
+        // Acción rápida desde los botones de la tabla
+        function accionRapida(tipo, id) {
+            const item = inventarioData.find(i => i.id === id);
+            if (!item) return;
+
+            if (tipo === 'prestar') {
+                item.estado = "EN_USO";
+                item.custodio = "Carlos Gómez (1042)";
+                item.sector = "FUNDACIONES";
+            } else if (tipo === 'devolver') {
+                item.estado = "DISPONIBLE";
+                item.custodio = "-";
+                item.sector = "PAÑOL CENTRAL";
+            }
+            renderizarTabla();
+        }
+
+        // Reseteo de demo
+        async function ejecutarReset() {
+            try {
+                await fetch('http://localhost:8000/api/reset', { method: 'POST' });
+            } catch(e) {}
+            
+            // Restaurar estado en memoria
+            inventarioData = [
+                { id: "ROT-01", modelo: "Rotomartillo Bosch GBH 2-28", rubro: "Demolición", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 48.5 },
+                { id: "ROT-02", modelo: "Rotomartillo Bosch GBH 2-28", rubro: "Demolición", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 76.0 },
+                { id: "AMO-01", modelo: "Amoladora DeWalt 4.5 pulg", rubro: "Corte y Amolado", estado: "EN_USO", sector: "SOLDADURA", custodio: "Carlos Gómez (1042)", horometro: 28.0 },
+                { id: "AMO-02", modelo: "Amoladora DeWalt 4.5 pulg", rubro: "Corte y Amolado", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 88.0 },
+                { id: "SEN-01", modelo: "Sensitiva Makita 14 pulg", rubro: "Corte y Amolado", estado: "EN_MANTENIMIENTO", sector: "TALLER MECÁNICO", custodio: "-", horometro: 95.0 },
+                { id: "HOR-01", modelo: "Hormigonera Menegotti 130L", rubro: "Hormigón", estado: "EN_USO", sector: "FUNDACIONES", custodio: "Juan Pérez (1011)", horometro: 112.5 },
+                { id: "NIV-01", modelo: "Nivel Láser Bosch 360", rubro: "Medición", estado: "EN_USO", sector: "TORRE_A", custodio: "Lucas Ferreyra (1022)", horometro: 14.0 },
+                { id: "DEM-01", modelo: "Demoledor DeWalt 10kg", rubro: "Demolición", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 64.0 },
+                { id: "VIB-01", modelo: "Vibrador de Inmersión Honda", rubro: "Hormigón", estado: "DISPONIBLE", sector: "PAÑOL CENTRAL", custodio: "-", horometro: 22.0 }
+            ];
+            renderizarTabla();
+            alert("Base de datos y estado de inventario reseteados al estado inicial.");
+        }
+
+        // Visualizador de Audio (Canvas)
+        let canvas, ctx, animId;
+        function inicializarCanvasAudio() {
+            canvas = document.getElementById('canvas-audio');
+            ctx = canvas.getContext('2d');
+            dibujarOndaEstatica();
+        }
+
+        function dibujarOndaEstatica() {
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2);
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.stroke();
+        }
+
+        function animarAudio(activo) {
+            if (!activo) {
+                cancelAnimationFrame(animId);
+                dibujarOndaEstatica();
+                document.getElementById('label-audio-status').innerText = "En espera";
+                document.getElementById('label-audio-status').className = "text-slate-400";
+                return;
+            }
+
+            let phase = 0;
+            function render() {
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                const numBars = 32;
+                const barWidth = canvas.width / numBars;
+                
+                for (let i = 0; i < numBars; i++) {
+                    const h = Math.abs(Math.sin(phase + i * 0.25)) * (canvas.height * 0.75);
+                    ctx.fillStyle = "#10b981";
+                    ctx.fillRect(i * barWidth, (canvas.height - h) / 2, barWidth - 2, h);
+                }
+                phase += 0.15;
+                animId = requestAnimationFrame(render);
+            }
+            render();
+        }
+
+        function toggleMicrofono() {
+            grabacionActiva = !grabacionActiva;
+            const btn = document.getElementById('btn-mic');
+            const icon = document.getElementById('icon-mic');
+            const txt = document.getElementById('text-mic');
+
+            if (grabacionActiva) {
+                btn.className = "flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 pulse-active";
+                icon.innerText = "⏹️";
+                txt.innerText = "Escuchando... Presiona para parar";
+                document.getElementById('label-audio-status').innerText = "Grabando señal de audio...";
+                document.getElementById('label-audio-status').className = "text-rose-400 font-bold";
+                animarAudio(true);
+            } else {
+                btn.className = "flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2";
+                icon.innerText = "🎤";
+                txt.innerText = "Iniciar Grabación";
+                // Enviar una frase representativa
+                const fraseSeleccionada = document.getElementById('select-casos').value || "Che capataz, soy Carlos Gómez legajo 1042, me llevo el trompito a losa 2";
+                document.getElementById('box-transcripcion').innerText = `"${fraseSeleccionada}"`;
+                procesarComandoVoz(fraseSeleccionada);
+            }
+        }
+
+        // Verificar si el servidor local en Python está escuchando
+        async function verificarConexionServidor() {
+            const badge = document.getElementById('badge-servidor');
+            try {
+                const res = await fetch('http://localhost:8000/api/status');
+                if (res.ok) {
+                    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Servidor Python Conectado';
+                    badge.className = "text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full flex items-center gap-1.5";
+                }
+            } catch(e) {
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Modo Standalone (Offline OK)';
+                badge.className = "text-xs bg-amber-950 text-amber-400 border border-amber-800 px-3 py-1 rounded-full flex items-center gap-1.5";
+            }
+        }
+
+        // Inicializar Gráficos de Chart.js
+        function inicializarGraficos() {
+            // 1. Gráfico de Dona
+            const ctxDona = document.getElementById('chart-dona').getContext('2d');
+            chartDona = new Chart(ctxDona, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Corte y Amolado', 'Demolición', 'Hormigón', 'Medición', 'Soldadura'],
+                    datasets: [{
+                        data: [30, 25, 20, 15, 10],
+                        backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899'],
+                        borderColor: '#1e293b',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // 2. Gráfico de Flujo Horario (Hora Pico)
+            const ctxHorario = document.getElementById('chart-flujo-horario').getContext('2d');
+            chartHorario = new Chart(ctxHorario, {
+                type: 'bar',
+                data: {
+                    labels: ['07:00', '07:30 [PICO]', '08:00 [PICO]', '08:30 [PICO]', '12:00', '16:30 [SAL]', '17:00 [SAL]'],
+                    datasets: [
+                        {
+                            label: 'Despachos Matutinos',
+                            data: [1, 5, 8, 4, 1, 0, 0],
+                            backgroundColor: '#3b82f6'
+                        },
+                        {
+                            label: 'Devoluciones Vespertinas',
+                            data: [0, 0, 0, 0, 1, 4, 7],
+                            backgroundColor: '#10b981'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+                    },
+                    plugins: { legend: { labels: { color: '#94a3b8' } } }
+                }
+            });
+
+            // 3. Gráfico Combinado Cuadrillas
+            const ctxCuadrillas = document.getElementById('chart-cuadrillas').getContext('2d');
+            chartCuadrillas = new Chart(ctxCuadrillas, {
+                type: 'bar',
+                data: {
+                    labels: ['Cuadrilla Alfa (Hormigón)', 'Cuadrilla Beta (Mampostería)', 'Cuadrilla Gamma (Estructuras)', 'Cuadrilla Delta (Instalaciones)'],
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Horas Presupuestadas',
+                            data: [64, 48, 40, 32],
+                            backgroundColor: '#64748b'
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Horas Reales Operadas',
+                            data: [72, 54, 38, 30],
+                            backgroundColor: '#f59e0b'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#334155' } },
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+                    },
+                    plugins: { legend: { labels: { color: '#94a3b8' } } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

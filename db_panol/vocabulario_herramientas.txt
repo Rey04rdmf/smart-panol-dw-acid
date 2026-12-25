@@ -1,0 +1,18 @@
+# VOCABULARIO CANÓNICO Y JERGA DE OBRA CIVIL (ASR PROMPT INJECTION)
+# Entregable oficial de Rol 1 (Data Engineer / Reinaldo) para Rol 2 (Audio & ASR)
+# Fecha de generación: 2026-10-30 16:40:55
+
+## Marcas líderes en pañol
+Bobcat, Bosch, Caterpillar, DeWalt, Enar, Geomax, Hilti, Honda, Imer, Leica, Makita, Menegotti, Milwaukee, Ruhlmann, Stanley, Toyota, Wacker Neuson, Yamaha
+
+## Denominaciones canónicas
+Amoladora Angular 4 1/2 pulg, Amoladora Angular 7 pulg, Amoladora Angular 9 pulg Pesada, Amoladora Inalámbrica 18V, Amoladora de Banco Bifásica, Autoelevador Todo Terreno (Torito), Distanciómetro Láser 50m, Distanciómetro Láser Bluetooth 100m, Generador Monofásico Silencioso 2000W, Grupo Electrógeno Diesel Pesado 7500W, Grupo Electrógeno Naftero 3500W, Hormigonera Industrial 400L, Hormigonera Reforzada 150L (Trompito), Hormigonera de Volteo 130L (Trompito), Martillo Demoledor Hexagonal, Miniamoladora 115mm, Minicargadora Compacta de Oruga (Bobcat), Nivel Láser Autonivelante 3 Líneas, Nivel Láser Rotativo Exterior 360, Nivel Óptico de Precisión 32x, Regla Vibratoria de Aluminio 2m, Rotomartillo Combinado, Rotomartillo SDS Max Pesado, Rotomartillo SDS Plus, Sierra Circular de Mano 7 1/4 pulg, Sierra Sable Demoledora, Sierra Sensitiva Rápida de Acero, Sierra Sensitiva de Banco 14 pulg, Taladro Atornillador Inalámbrico, Taladro Percutor Industrial, Taladro Percutor de Alto Torque, Taladro de Banco 16mm, Torre de Iluminación Portátil LED, Vibrador de Hormigón a Explosión, Vibrador de Inmersión Eléctrico (Chancha)
+
+## Códigos visuales de pañol
+AMO-01, AMO-02, AMO-03, AMO-04, AMO-05, AMO-06, BOB-01, CIR-01, CIR-02, DIS-01, DIS-02, GEN-01, GEN-02, GEN-03, HOR-01, HOR-02, HOR-03, NIV-01, NIV-02, NIV-03, REG-01, ROT-01, ROT-02, ROT-03, ROT-04, SEN-01, SEN-02, TAL-01, TAL-02, TAL-03, TAL-04, TOR-01, TOR-02, VIB-01, VIB-02
+
+## Jerga de obra y modismos argentinos
+pañol, pañolero, obrador, legajo, capataz, fundaciones, losa, soldadura, subsuelo, trompito, trompillo, agujereadora, sensitiva, bobcat, torito, chancha, tira chispas, está re caliente, murió, no arranca, se zafó el mandril, cable pelado, mandril trabado, correa floja
+
+## String condensado para `initial_prompt` de Whisper:
+Pañol de obra civil en Argentina. Maquinaria, herramientas y cuadrilla: Bobcat, Bosch, Caterpillar, DeWalt, Enar, Geomax, Hilti, Honda, Imer, Leica, Makita, Menegotti, Milwaukee, Ruhlmann, Stanley, Toyota, Wacker Neuson, Yamaha, pañol, pañolero, obrador, legajo, capataz, fundaciones, losa, soldadura, subsuelo, trompito, trompillo, agujereadora, sensitiva, bobcat, torito, chancha, tira chispas, está re caliente, murió, no arranca, se zafó el mandril, cable pelado, mandril trabado, correa floja, legajo, préstamo, retiro, devolución, avería, mantenimiento.

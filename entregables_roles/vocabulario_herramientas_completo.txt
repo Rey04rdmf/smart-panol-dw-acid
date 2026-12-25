@@ -1,0 +1,164 @@
+# VOCABULARIO ACÚSTICO COMPLETO - SMART PAÑOL
+# PROY-PANOL-VOZ-DB-001 | IFTS 33 | Rol B -> Rol C (Whisper ASR) & Rol A (Ian NLU)
+# Sincronizado 100% con los 20 Casos de Prueba del Benchmark NLU (RTX 4080 SUPER)
+
+# Códigos Visuales y Alfanuméricos de Maquinaria
+ROT-01
+ROT-02
+ROT-03
+DEM-01
+DEM-02
+AMO-01
+AMO-02
+AMO-03
+AMO-04
+SEN-01
+SEN-02
+HOR-01
+HOR-02
+VIB-01
+VIB-02
+NIV-01
+NIV-02
+GEN-01
+SOL-01
+SOL-02
+TAL-01
+TAL-02
+TAL-03
+MIN-01
+AUT-01
+
+# Familias de Maquinaria y Marcas Comerciales
+Rotomartillo
+Rotomartillos
+Demoledor
+Demoledores
+Amoladora
+Amoladoras
+Sensitiva
+Sensitivas
+Sierra sensitiva
+Hormigonera
+Hormigoneras
+Trompito
+Trompitos
+Trompillo
+Vibrador de inmersión
+Vibrador de hormigon
+Vibradores
+Nivel láser
+Nivel óptico
+Grupo electrógeno
+Generador electrico
+Electrógeno
+Soldadora inverter
+Inverter
+Taladro
+Taladro percutor
+Minicargadora
+Autoelevador
+Bosch
+DeWalt
+Makita
+Menegotti
+Niwa
+Honda
+Esab
+
+# Jerga de Obra Argentina y Sinónimos Normalizados (Casos 01 a 20 de Ian)
+bobcat
+torito
+chancha
+trompito
+trompillo
+agujereadora
+sensitiva
+amoladora chica
+amoladora grande
+amoladora de cuatro y media
+amoladora de siete pulgadas
+amoladora de nueve pulgadas
+rotomartillo dos
+rotomartillo chico
+rotomartillo pesado
+martillo demoledor de diez kilos
+sensitiva de catorce
+nivel autonivelante
+láser tres sesenta
+vibrador de hormigón
+soldadora de electrodo
+generador naftero
+
+# Sectores y Frentes de Obra
+Fundaciones
+Pilotes
+Subsuelo
+Subsuelo estacionamiento
+Losa piso dos
+Losa 2
+Torre principal
+Torre A
+Taller de mantenimiento
+Soldadura taller
+Sector soldadura
+Carpinteria
+Galpón Zárate
+Pañol central
+Obrador
+Depósito
+
+# Verbos y Disparadores de Intención (Despacho / Devolución / Consulta)
+me llevo
+sacame
+dame
+necesito
+prestame
+retiro
+voy a usar
+me das
+anotame
+vengo a devolver
+te devuelvo
+te entrego
+te dejo
+entrego
+dejo
+acá tenés
+reingreso
+vuelvo a dejar
+tienen algun
+queda alguna
+hay trompitos libres
+fijate si queda
+
+# Palabras Clave de Fallas Técnicas y Severidad
+tira chispas
+hace chispas
+chispas azules
+chispas por el motor
+humo blanco
+sale humo
+salio humo
+olor a quemado
+colector quemado
+hace ruido feo
+ruido a rulemán
+engranaje zafa
+no tiene fuerza
+motor trabado
+se clavo
+no anda mas
+no arranca
+no arranca ni a palos
+recalienta
+calienta mucho
+cable pelado
+alambres al aire
+peligro de patada
+se le rompio la correa
+no gira el tambor
+mandril medio flojo
+gatillo roto
+carcasa rajada
+disco roto

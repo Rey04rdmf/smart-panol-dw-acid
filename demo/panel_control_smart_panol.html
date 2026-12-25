@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Pañol - Panel de Control Gerencial & BI (Vistas Paso 4)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: { 850: '#151f32', 950: '#0a0f1d' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.6); }
+        .kpi-card { transition: all 0.25s ease-in-out; }
+        .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5); }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <!-- BARRA SUPERIOR EJECUTIVA -->
+    <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md px-6 py-3.5 shadow-xl">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+            
+            <!-- LOGO Y TÍTULO -->
+            <div class="flex items-center space-x-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center font-black text-slate-950 text-2xl shadow-lg shadow-emerald-500/20">
+                    ⚡
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                            SMART PAÑOL <span class="text-xs bg-emerald-500/15 text-emerald-400 font-semibold px-2.5 py-0.5 rounded-full border border-emerald-500/30">BI & Trazabilidad por Voz</span>
+                        </h1>
+                        <span class="text-[10px] bg-indigo-500/20 text-indigo-300 font-mono px-2 py-0.5 rounded border border-indigo-500/30">DW Kimball (Paso 4)</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Panel de Control Gerencial de Maquinarias, Custodia y Seguridad Laboral • IFTS 33</p>
+                </div>
+            </div>
+
+            <!-- SELECTORES DE VISTA (ENTORNO DUAL Y EJES) -->
+            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-medium">
+                <button onclick="setTab('todos')" id="tab-todos" class="tab-btn px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold shadow transition">
+                    📊 Todos los Ejes (BI)
+                </button>
+                <button onclick="setTab('eje1')" id="tab-eje1" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+                    👤 Eje 1: Custodia
+                </button>
+                <button onclick="setTab('eje2')" id="tab-eje2" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+                    ⚙️ Eje 2: Parque & Taller
+                </button>
+                <button onclick="setTab('eje3')" id="tab-eje3" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+                    🛡️ Eje 3: Tótem & ART
+                </button>
+                <button onclick="setTab('en-vivo')" id="tab-en-vivo" class="tab-btn px-3 py-1.5 rounded-lg text-amber-400 hover:text-amber-300 transition flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Modo En Vivo
+                </button>
+            </div>
+
+            <!-- CONTROLES AUXILIARES -->
+            <div class="flex items-center gap-3">
+                <div class="text-right hidden sm:block">
+                    <div class="text-[11px] text-slate-400 font-mono">Última Carga DW</div>
+                    <div class="text-xs font-semibold text-emerald-400">27 Octubre 2026</div>
+                </div>
+                <button onclick="exportarReportePDF()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+                    🖨️ Imprimir / PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6 flex-1">
+
+        <!-- ============================================================== -->
+        <!-- SECCIÓN CABECERA: 9 KPIS MACRO (Vista 0.2: vw_panel_analitico_cabecera_9kpis) -->
+        <!-- ============================================================== -->
+        
+        <!-- ============================================================== -->
+        <!-- SIMULADOR INTERACTIVO DE VOZ Y MÁQUINA DE ESTADOS EN VIVO -->
+        <!-- Demuestra la alteración reactiva de la BD y el Dashboard -->
+        <!-- ============================================================== -->
+        <div class="glass-panel p-4 rounded-2xl border-2 border-emerald-500/40 bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 shadow-2xl relative overflow-hidden">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center font-bold text-lg shadow">
+                        🎙️
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            Simulador de Pedidos por Voz & Alteración en Vivo de la BD
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">Capa Semántica Activa</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400">Prueba cómo el lenguaje coloquial altera la disponibilidad (20 a 19, ocupación, candados y retorno)</p>
+                    </div>
+                </div>
+
+                <!-- SELECTOR DE EJEMPLOS TÍPICOS -->
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400 hidden sm:inline">Ejemplos típicos:</span>
+                    <select id="select-ejemplo-voz" onchange="cargarEjemploVoz()" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-emerald-500">
+                        <option value="1">1. Retiro normal: Roberto Méndez retira amoladora a losa 2</option>
+                        <option value="2">2. Jerga: "Me llevo el trompito al pozo" (Fundaciones)</option>
+                        <option value="3">3. Bloqueo ART: Raúl Benítez (Suspendido médico) intenta pedir</option>
+                        <option value="4">4. Conflicto: Pedir una máquina que ya está en uso</option>
+                        <option value="5">5. Devolución exitosa por el mismo custodio</option>
+                        <option value="6">6. Devolución con avería: "La sensitiva tira chispas"</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- INPUT DE COMANDO POR VOZ Y BOTÓN DE ACCIÓN -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <div class="md:col-span-9 relative">
+                    <input type="text" id="input-frase-voz" 
+                        value="Soy Roberto Méndez legajo 1001, me llevo la amoladora chica a la losa de segunda planta"
+                        placeholder="Escribe o selecciona una frase hablada por el operario..." 
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-sans shadow-inner pl-9">
+                    <span class="absolute left-3 top-2.5 text-sm">💬</span>
+                </div>
+                <div class="md:col-span-3 flex gap-2">
+                    <button onclick="procesarComandoVoz()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-slate-950 font-black text-xs py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5 transition active:scale-95">
+                        ⚡ Procesar Pedido
+                    </button>
+                    <button onclick="resetearSimulador()" title="Restablecer base a valores iniciales" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2.5 rounded-xl border border-slate-700 text-xs transition">
+                        🔄
+                    </button>
+                </div>
+            </div>
+
+            <!-- RESULTADO Y FEEDBACK NLU EN VIVO -->
+            <div id="box-feedback-nlu" class="mt-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs hidden">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div id="badge-nlu-estado" class="font-bold px-2 py-0.5 rounded text-[10px]">ESTADO</div>
+                    <div id="texto-nlu-resolucion" class="text-slate-300 font-mono text-[11px]">Resolución semántica: -</div>
+                    <div id="texto-nlu-impacto" class="text-emerald-400 font-semibold text-[11px]">Impacto en BD: -</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="seccion-kpis" class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Matriz de Indicadores Clave de Desempeño (Vistas 0.2, 1.0, 2.0 y 3.0)
+                </h2>
+                <span class="text-xs text-slate-500">Consolidación de las 14 Vistas SQL</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- BLOQUE EJE 1: CUSTODIA Y CUADRILLAS -->
+                <div class="glass-panel p-4 rounded-2xl border-l-4 border-l-blue-500 space-y-3">
+                    <div class="flex justify-between items-center text-xs font-bold text-blue-400 uppercase tracking-wide">
+                        <span>Eje 1: Custodia & Cuadrillas</span>
+                        <span class="bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded text-[10px]">Factor Humano</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium">Tasa Ocupación</div>
+                            <div class="text-xl font-bold text-white mt-0.5">35.0%</div>
+                            <div class="text-[9px] text-emerald-400 font-medium">7 en frente</div>
+                        </div>
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium">Tiempo Medio</div>
+                            <div class="text-xl font-bold text-white mt-0.5">8.87h</div>
+                            <div class="text-[9px] text-slate-400">por préstamo</div>
+                        </div>
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-rose-500/40 text-center relative overflow-hidden">
+                            <div class="text-[10px] text-rose-300 font-medium">Dormidas >72h</div>
+                            <div class="text-xl font-bold text-rose-400 mt-0.5 animate-pulse">1 eq.</div>
+                            <div class="text-[9px] text-rose-400/80 font-bold">AN-05 NIV-01</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BLOQUE EJE 2: PARQUE Y MANTENIMIENTO -->
+                <div class="glass-panel p-4 rounded-2xl border-l-4 border-l-amber-500 space-y-3">
+                    <div class="flex justify-between items-center text-xs font-bold text-amber-400 uppercase tracking-wide">
+                        <span>Eje 2: Parque & Service</span>
+                        <span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded text-[10px]">Activo Físico</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium">Disponibilidad</div>
+                            <div class="text-xl font-bold text-emerald-400 mt-0.5">60.0%</div>
+                            <div class="text-[9px] text-slate-400">12 listas en pañol</div>
+                        </div>
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-amber-500/40 text-center">
+                            <div class="text-[10px] text-amber-300 font-medium">Alerta >100h</div>
+                            <div class="text-xl font-bold text-amber-400 mt-0.5">1 eq.</div>
+                            <div class="text-[9px] text-amber-400/80 font-bold">AN-04 HOR-01</div>
+                        </div>
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-rose-500/40 text-center">
+                            <div class="text-[10px] text-rose-300 font-medium">Fuera Servicio</div>
+                            <div class="text-xl font-bold text-rose-400 mt-0.5">5.0%</div>
+                            <div class="text-[9px] text-rose-400/80 font-bold">1 en taller (AN-03)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BLOQUE EJE 3: TÓTEM Y SEGURIDAD -->
+                <div class="glass-panel p-4 rounded-2xl border-l-4 border-l-emerald-500 space-y-3">
+                    <div class="flex justify-between items-center text-xs font-bold text-emerald-400 uppercase tracking-wide">
+                        <span>Eje 3: Tótem & Seguridad</span>
+                        <span class="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded text-[10px]">Voz e IA</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium">Transacciones</div>
+                            <div class="text-xl font-bold text-white mt-0.5">27</div>
+                            <div class="text-[9px] text-emerald-400 font-medium">100% auditadas</div>
+                        </div>
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium">Despacho Voz</div>
+                            <div class="text-xl font-bold text-teal-300 mt-0.5">2.65s</div>
+                            <div class="text-[9px] text-teal-400 font-medium">-98.5% vs papel</div>
+                        </div>
+                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-indigo-500/40 text-center">
+                            <div class="text-[10px] text-indigo-300 font-medium">Bloqueos ART</div>
+                            <div class="text-xl font-bold text-indigo-400 mt-0.5">2 ev.</div>
+                            <div class="text-[9px] text-indigo-400/80 font-bold">Accidentes evitados</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- EJE 1: CUSTODIA, OCUPACIÓN Y CUADRILLAS -->
+        <!-- ============================================================== -->
+        <div id="container-eje1" class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                    <h3 class="text-base font-bold text-white tracking-tight">EJE 1: Control de Custodia, Ocupación y Cuadrillas</h3>
+                    <span class="text-xs text-slate-400">(El Factor Humano y Sectores de Obra)</span>
+                </div>
+                <span class="text-xs bg-blue-500/20 text-blue-300 px-2.5 py-0.5 rounded-full border border-blue-500/30 font-medium">Vistas 1.1, 1.2 y 1.3</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                
+                <!-- PREGUNTA 1.1: BARRAS APILADAS POR SECTOR (Vista 1.1) -->
+                <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">Pregunta 1.1: Demanda y Retención por Sector de Obra</h4>
+                                <p class="text-xs text-slate-400">Total de horas retenidas y préstamos despachados por frente</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje1_q1</span>
+                        </div>
+                        <div class="h-64 relative">
+                            <canvas id="chart-sectores"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between">
+                        <span>Sector Crítico: <strong class="text-blue-400">Frente Fundaciones (Subsuelo -2)</strong></span>
+                        <span>Total Horas: <strong class="text-white">102.7 hs</strong></span>
+                    </div>
+                </div>
+
+                <!-- PREGUNTA 1.3: MATRIZ DE CALOR HERRAMIENTAS DORMIDAS (Vista 1.3) -->
+                <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">Pregunta 1.3: Matriz de Ociosidad y Herramientas Dormidas</h4>
+                                <p class="text-xs text-slate-400">Detección de equipos retenidos sin devolución > 48-72 hs</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje1_q3</span>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="text-slate-400 border-b border-slate-800 font-medium">
+                                        <th class="pb-2">Sector de Obra</th>
+                                        <th class="pb-2">Fase Constructiva</th>
+                                        <th class="pb-2 text-center">Eq. en Sector</th>
+                                        <th class="pb-2 text-center">Días Inmóvil</th>
+                                        <th class="pb-2 text-right">Costo Inmovilizado</th>
+                                        <th class="pb-2 text-center">Nivel Alerta</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800/60 font-sans">
+                                    <tr class="bg-rose-500/10 hover:bg-rose-500/15 transition">
+                                        <td class="py-2.5 font-bold text-rose-300">Torre Principal (Torre A)</td>
+                                        <td class="py-2.5 text-slate-300">Mampostería (FAS-04)</td>
+                                        <td class="py-2.5 text-center font-bold text-white">1</td>
+                                        <td class="py-2.5 text-center font-bold text-rose-400">3.0 días (72h)</td>
+                                        <td class="py-2.5 text-right font-mono text-rose-300">$18.720</td>
+                                        <td class="py-2.5 text-center"><span class="bg-rose-500 text-slate-950 font-extrabold px-2 py-0.5 rounded text-[10px] animate-pulse">🔴 CRÍTICO</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-800/40 transition">
+                                        <td class="py-2.5 font-medium text-slate-200">Frente Fundaciones</td>
+                                        <td class="py-2.5 text-slate-400">Cimientos (FAS-02)</td>
+                                        <td class="py-2.5 text-center font-bold text-white">3</td>
+                                        <td class="py-2.5 text-center text-slate-300">0.3 días (8h)</td>
+                                        <td class="py-2.5 text-right font-mono text-slate-300">$8.993</td>
+                                        <td class="py-2.5 text-center"><span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">🟢 NORMAL</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-800/40 transition">
+                                        <td class="py-2.5 font-medium text-slate-200">Losa Piso 2</td>
+                                        <td class="py-2.5 text-slate-400">Estructura H°A° (FAS-03)</td>
+                                        <td class="py-2.5 text-center font-bold text-white">2</td>
+                                        <td class="py-2.5 text-center text-slate-300">0.3 días (8h)</td>
+                                        <td class="py-2.5 text-right font-mono text-slate-300">$4.654</td>
+                                        <td class="py-2.5 text-center"><span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">🟢 NORMAL</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-800/40 transition">
+                                        <td class="py-2.5 font-medium text-slate-200">Taller Mantenimiento</td>
+                                        <td class="py-2.5 text-slate-400">Instalaciones (FAS-06)</td>
+                                        <td class="py-2.5 text-center font-bold text-white">1</td>
+                                        <td class="py-2.5 text-center text-slate-300">0.3 días (7h)</td>
+                                        <td class="py-2.5 text-right font-mono text-slate-300">$1.624</td>
+                                        <td class="py-2.5 text-center"><span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">🟢 NORMAL</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
+                        Anomalía Inyectada: <strong class="text-rose-400">AN-05 (Nivel Láser NIV-01 retenido >72h en Torre A por capataz Ramos).</strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PREGUNTA 1.2: RANKING DE OPERARIOS CON SEMÁFORO (Vista 1.2) -->
+            <div class="glass-panel p-5 rounded-2xl">
+                <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-200">Pregunta 1.2: Ranking Top 10 de Operarios y Semáforo de Demoras</h4>
+                        <p class="text-xs text-slate-400">Frecuencia de retiro, puntualidad en la devolución y estado de habilitación gremial</p>
+                    </div>
+                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje1_q2_ranking_operarios_semaforo</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-800 font-medium">
+                                <th class="pb-2.5">Legajo</th>
+                                <th class="pb-2.5">Operario</th>
+                                <th class="pb-2.5">Rol / Especialidad</th>
+                                <th class="pb-2.5">Cuadrilla</th>
+                                <th class="pb-2.5 text-center">Estado ART</th>
+                                <th class="pb-2.5 text-center">Préstamos</th>
+                                <th class="pb-2.5 text-center">Devoluciones Demoradas</th>
+                                <th class="pb-2.5 text-center">Total Demora</th>
+                                <th class="pb-2.5 text-center">Semáforo Disciplina</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-ranking-operarios" class="divide-y divide-slate-800/60 font-sans">
+                            <!-- Inyectado por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- EJE 2: PARQUE DE MÁQUINAS Y MANTENIMIENTO -->
+        <!-- ============================================================== -->
+        <div id="container-eje2" class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                    <h3 class="text-base font-bold text-white tracking-tight">EJE 2: Gestión de Parque de Maquinarias, Rotación y Mantenimiento</h3>
+                    <span class="text-xs text-slate-400">(El Estado del Activo Físico y Taller)</span>
+                </div>
+                <span class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full border border-amber-500/30 font-medium">Vistas 2.1, 2.2 y 2.3</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                
+                <!-- PREGUNTA 2.1: TOP DE ROTACIÓN DE HERRAMIENTAS (Vista 2.1) -->
+                <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">Pregunta 2.1: Top 5 de Herramientas Críticas por Rotación</h4>
+                                <p class="text-xs text-slate-400">Total de salidas y porcentaje relativo respecto a la demanda global</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje2_q1</span>
+                        </div>
+                        <div class="h-64 relative">
+                            <canvas id="chart-rotacion"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between">
+                        <span>Más solicitada: <strong class="text-amber-400">Bosch GBH 2-28 (Rotomartillos)</strong></span>
+                        <span>Rotación: <strong class="text-white">25.9% de salidas</strong></span>
+                    </div>
+                </div>
+
+                <!-- PREGUNTA 2.2: DISPERSIÓN DE FALLAS Y COSTOS (Vista 2.2) -->
+                <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">Pregunta 2.2: Confiabilidad por Marca y Costo de Reparación</h4>
+                                <p class="text-xs text-slate-400">Horas de uso al fallar vs Costo total de service en $ ARS</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje2_q2</span>
+                        </div>
+                        <div class="h-64 relative">
+                            <canvas id="chart-dispersion"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between">
+                        <span>Mayor Impacto Taller: <strong class="text-rose-400">Makita Sensitiva LW1401 ($93.500 ARS)</strong></span>
+                        <span>Promedio Reparación: <strong class="text-white">44.8 hs</strong></span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PREGUNTA 2.3: ZONA ROJA DE HORÓMETROS (Vista 2.3) -->
+            <div class="glass-panel p-5 rounded-2xl">
+                <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-200">Pregunta 2.3: Zona Roja de Mantenimiento Preventivo por Horómetro</h4>
+                        <p class="text-xs text-slate-400">Monitoreo de horas de operación continua frente al límite de service (Umbral 100 hs)</p>
+                    </div>
+                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje2_q3_zona_roja_horometros</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-800 font-medium">
+                                <th class="pb-2.5">Código</th>
+                                <th class="pb-2.5">Herramienta / Modelo</th>
+                                <th class="pb-2.5">Marca</th>
+                                <th class="pb-2.5 text-center">Horómetro Acumulado</th>
+                                <th class="pb-2.5 text-center">Límite Service</th>
+                                <th class="pb-2.5">Barra de Desgaste (% de Vida Útil)</th>
+                                <th class="pb-2.5 text-center">Semáforo Service</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-horometros" class="divide-y divide-slate-800/60 font-sans">
+                            <!-- Inyectado por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- EJE 3: TÓTEM, TRAZABILIDAD Y SEGURIDAD LABORAL -->
+        <!-- ============================================================== -->
+        <div id="container-eje3" class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                    <h3 class="text-base font-bold text-white tracking-tight">EJE 3: Rendimiento Operativo del Tótem, Trazabilidad y Seguridad</h3>
+                    <span class="text-xs text-slate-400">(La Eficiencia, la Voz e Higiene y Seguridad)</span>
+                </div>
+                <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30 font-medium">Vistas 3.1, 3.2 y 3.3</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                
+                <!-- PREGUNTA 3.1: PICOS HORARIOS (Vista 3.1) -->
+                <div class="glass-panel p-5 rounded-2xl lg:col-span-2 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">Pregunta 3.1: Curva Temporal de Congestión en Mostrador de Pañol</h4>
+                                <p class="text-xs text-slate-400">Picos de entrega matutina (07:30 - 08:30) vs devoluciones vespertinas (16:30 - 17:30)</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje3_q1</span>
+                        </div>
+                        <div class="h-64 relative">
+                            <canvas id="chart-picos-horarios"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex flex-wrap justify-between gap-2">
+                        <span>Pico Máximo Despachos: <strong class="text-emerald-400">07:30 - 08:15 AM (18 salidas)</strong></span>
+                        <span>Pico Reingresos: <strong class="text-teal-400">16:30 - 17:15 PM (13 retornos)</strong></span>
+                    </div>
+                </div>
+
+                <!-- PREGUNTA 3.2: DONA DE SEVERIDADES (Vista 3.2) -->
+                <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-200">Pregunta 3.2: Severidad de Averías</h4>
+                                <p class="text-xs text-slate-400">Distribución de órdenes de taller técnico</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">vw_eje3_q2</span>
+                        </div>
+                        <div class="h-48 relative">
+                            <canvas id="chart-severidad"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800 text-[11px] space-y-1">
+                        <div class="flex justify-between text-slate-300">
+                            <span>Falla Crítica (Chispas):</span>
+                            <span class="font-bold text-rose-400">1 (20%) - $93.5k</span>
+                        </div>
+                        <div class="flex justify-between text-slate-300">
+                            <span>Preventivos / Desgaste:</span>
+                            <span class="font-bold text-amber-400">3 (60%) - $120.0k</span>
+                        </div>
+                        <div class="flex justify-between text-slate-300">
+                            <span>Calibración Óptica:</span>
+                            <span class="font-bold text-emerald-400">1 (20%) - $15.0k</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PREGUNTA 3.3: IMPACTO EN MERMA PATRIMONIAL (Vista 3.3) -->
+            <div class="glass-panel p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border border-emerald-500/30">
+                <div class="flex flex-wrap justify-between items-center gap-4">
+                    <div class="space-y-1 max-w-xl">
+                        <div class="flex items-center gap-2">
+                            <span class="text-emerald-400 font-extrabold text-sm">💡 PREGUNTA 3.3</span>
+                            <h4 class="text-sm font-bold text-white">Impacto Económico de la Trazabilidad por Voz vs Planilla de Papel</h4>
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            Con la antigua planilla manuscrita, el extravío histórico en obra alcanzaba el <strong>5.0%</strong> del parque. Con Smart Pañol y biometría de voz, la merma se reduce al <strong>0.4%</strong>.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="bg-slate-950/80 px-4 py-2.5 rounded-xl border border-slate-800 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium">Valor Parque de Maquinarias</div>
+                            <div class="text-base font-extrabold text-white font-mono mt-0.5">$15.885.000 ARS</div>
+                            <div class="text-[9px] text-slate-400">20 unidades activas</div>
+                        </div>
+
+                        <div class="bg-rose-950/40 px-4 py-2.5 rounded-xl border border-rose-500/30 text-center">
+                            <div class="text-[10px] text-rose-300 font-medium">Pérdida Histórica en Papel (5%)</div>
+                            <div class="text-base font-extrabold text-rose-400 font-mono mt-0.5">$794.250 ARS</div>
+                            <div class="text-[9px] text-rose-300/70">Extravíos sin responsable</div>
+                        </div>
+
+                        <div class="bg-emerald-950/40 px-4 py-2.5 rounded-xl border border-emerald-500/40 text-center shadow-lg shadow-emerald-500/10">
+                            <div class="text-[10px] text-emerald-300 font-bold uppercase tracking-wide">Ahorro Patrimonial Neto</div>
+                            <div class="text-xl font-black text-emerald-400 font-mono mt-0.5">+$730.710 ARS</div>
+                            <div class="text-[10px] text-emerald-300 font-bold">92.0% Eficiencia en Ahorro</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- MODO OPERATIVO EN VIVO: INVENTARIO FÍSICO (Vista 0.1) -->
+        <!-- ============================================================== -->
+        <div id="container-en-vivo" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-2 gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <h3 class="text-base font-bold text-white tracking-tight">VISTA 0.1: Panel Operativo en Vivo del Pañolero</h3>
+                    <span class="text-xs text-slate-400">(Monitoreo del presente para entrega en mostrador)</span>
+                </div>
+                
+                <!-- BUSCADOR Y FILTROS -->
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <input type="text" id="input-buscar-herramienta" placeholder="Buscar por código, marca..." onkeyup="filtrarInventario()"
+                            class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-1.5 pl-8 text-white focus:outline-none focus:border-emerald-500 w-48 sm:w-64 transition">
+                        <span class="absolute left-2.5 top-1.5 text-slate-400 text-xs">🔍</span>
+                    </div>
+
+                    <select id="select-filtro-estado" onchange="filtrarInventario()"
+                        class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-1.5 text-slate-300 focus:outline-none focus:border-emerald-500">
+                        <option value="TODOS">Todos los Estados</option>
+                        <option value="DISPONIBLE">🟢 Disponibles en Pañol</option>
+                        <option value="EN_USO">🟡 En Uso en Obra</option>
+                        <option value="VENCIDO">🔴 Vencidas / Dormidas</option>
+                        <option value="EN_MANTENIMIENTO">🔴 En Taller</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="glass-panel p-5 rounded-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-800 font-medium">
+                                <th class="pb-2.5">Código</th>
+                                <th class="pb-2.5">Herramienta / Modelo</th>
+                                <th class="pb-2.5">Rubro</th>
+                                <th class="pb-2.5 text-center">Estado Semáforo</th>
+                                <th class="pb-2.5">Ubicación Física Actual</th>
+                                <th class="pb-2.5">Custodio Actual</th>
+                                <th class="pb-2.5">Cuadrilla</th>
+                                <th class="pb-2.5 text-center">ART</th>
+                                <th class="pb-2.5 text-center">Horas Retenida</th>
+                                <th class="pb-2.5">Alerta Inmediata</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-inventario-en-vivo" class="divide-y divide-slate-800/60 font-sans">
+                            <!-- Inyectado por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER EJECUTIVO -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-4 px-6 text-xs text-slate-500 mt-8">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-2">
+                <span class="text-emerald-400 font-bold">Smart Pañol v2.4</span>
+                <span>•</span>
+                <span>Data Warehouse Ralph Kimball (MySQL / MariaDB)</span>
+                <span>•</span>
+                <span>Rol B - Data Engineer & DBA</span>
+            </div>
+            <div>
+                <span>IFTS 33 • Procesamiento del Habla & Ciencia de Datos • Proyecto Final Integrador</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- SCRIPT DE DATOS Y RENDERIZADO -->
+    <script>
+        // DATOS REALES DE LAS 14 VISTAS SQL DE 04.TXT
+        const datosDW = {
+            // Vista 1.1: Barras Apiladas por Sector
+            sectores: {
+                labels: ['Fundaciones', 'Losa Piso 2', 'Subsuelo', 'Soldadura/Taller', 'Torre A (Fachada)'],
+                horas: [102.7, 54.3, 38.0, 16.25, 72.0],
+                prestamos: [11, 7, 4, 2, 1]
+            },
+            // Vista 1.2: Ranking Top Operarios
+            operarios: [
+                { legajo: 1023, nombre: 'Jorge Daniel Ramos', puesto: 'Oficial Albañil', cuadrilla: 'Cuadrilla Beta', art: 'HABILITADO', prestamos: 3, demoras: 1, horasDemora: 64.0, semaforo: '🔴 RETENCION_CRITICA' },
+                { legajo: 1011, nombre: 'Juan Manuel Pérez', puesto: 'Oficial Especializado', cuadrilla: 'Cuadrilla Alfa', art: 'HABILITADO', prestamos: 8, demoras: 0, horasDemora: 0.0, semaforo: '🟢 AL_DIA_EJEMPLAR' },
+                { legajo: 1012, nombre: 'Martín Benítez', puesto: 'Ayudante', cuadrilla: 'Cuadrilla Alfa', art: 'HABILITADO', prestamos: 6, demoras: 0, horasDemora: 0.0, semaforo: '🟢 AL_DIA_EJEMPLAR' },
+                { legajo: 1022, nombre: 'Lucas Ferreyra', puesto: 'Oficial Albañil', cuadrilla: 'Cuadrilla Beta', art: 'HABILITADO', prestamos: 4, demoras: 1, horasDemora: 0.05, semaforo: '🟡 DEMORA_LEVE' },
+                { legajo: 1042, nombre: 'Carlos Alberto Gómez', puesto: 'Oficial Soldador', cuadrilla: 'Cuadrilla Delta', art: 'HABILITADO', prestamos: 3, demoras: 1, horasDemora: 0.25, semaforo: '🟡 DEMORA_LEVE' },
+                { legajo: 1021, nombre: 'Ramón Valenzuela', puesto: 'Capataz de Mampostería', cuadrilla: 'Cuadrilla Beta', art: 'HABILITADO', prestamos: 2, demoras: 1, horasDemora: 0.25, semaforo: '🟡 DEMORA_LEVE' },
+                { legajo: 1032, nombre: 'Matías Ezequiel Ruiz', puesto: 'Oficial Montador', cuadrilla: 'Cuadrilla Gamma', art: 'HABILITADO', prestamos: 2, demoras: 0, horasDemora: 0.0, semaforo: '🟢 AL_DIA_EJEMPLAR' },
+                { legajo: 1015, nombre: 'Raúl Benítez', puesto: 'Ayudante Hormigonero', cuadrilla: 'Cuadrilla Alfa', art: 'SUSPENDIDO_MEDICO', prestamos: 0, demoras: 0, horasDemora: 0.0, semaforo: '🚫 BLOQUEADO_ART' }
+            ],
+            // Vista 2.1: Top Herramientas Rotación
+            rotacion: {
+                labels: ['Bosch GBH 2-28 (Rotomartillo)', 'DeWalt DWE4212 (Amoladora 4.5")', 'Honda/Niwa (Vibrador)', 'Bosch GWS 22-230 (Amoladora 9")', 'Menegotti Trompito 130L'],
+                salidas: [7, 5, 4, 3, 2],
+                porcentaje: [25.9, 18.5, 14.8, 11.1, 7.4]
+            },
+            // Vista 2.2: Confiabilidad y Fallas
+            dispersion: [
+                { marca: 'Makita', modelo: 'LW1401 Sensitiva', horas: 95, fallas: 1, costo: 93500 },
+                { marca: 'DeWalt', modelo: 'D25901K Demoledor', horas: 70, fallas: 1, costo: 65000 },
+                { marca: 'DeWalt', modelo: 'DWE4212 Amoladora', horas: 85, fallas: 1, costo: 30000 },
+                { marca: 'Menegotti', modelo: 'Trompito 130L', horas: 90, fallas: 1, costo: 25000 },
+                { marca: 'DeWalt', modelo: 'DW088K Nivel Láser', horas: 20, fallas: 1, costo: 15000 }
+            ],
+            // Vista 2.3: Zona Roja Horómetros
+            horometros: [
+                { codigo: 'HOR-01', modelo: 'Hormigonera Trompito 130L', marca: 'Menegotti', hs: 112.5, lim: 100, estado: '🟡 ZONA_AMARILLA_ADVERTENCIA', color: 'bg-amber-500' },
+                { codigo: 'SEN-01', modelo: 'Cortadora Sensitiva 14"', marca: 'Makita', hs: 95.0, lim: 120, estado: '🔴 EN_TALLER_AVERIA', color: 'bg-rose-500' },
+                { codigo: 'AMO-02', modelo: 'Amoladora Angular 4.5"', marca: 'DeWalt', hs: 88.0, lim: 100, estado: '🟢 ZONA_VERDE_NORMAL', color: 'bg-emerald-500' },
+                { codigo: 'ROT-02', modelo: 'Rotomartillo SDS Plus', marca: 'Bosch', hs: 76.0, lim: 100, estado: '🟢 ZONA_VERDE_NORMAL', color: 'bg-emerald-500' },
+                { codigo: 'DEM-01', modelo: 'Martillo Demoledor 10kg', marca: 'DeWalt', hs: 70.0, lim: 80, estado: '🟢 ZONA_VERDE_NORMAL', color: 'bg-emerald-500' }
+            ],
+            // Vista 3.1: Picos Horarios
+            picosHorarios: {
+                horas: ['07:30', '07:45', '08:00', '08:15', '08:30', '10:00', '12:00', '14:00', '16:30', '16:45', '17:00', '17:15', '17:30'],
+                salidas: [4, 5, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0],
+                devoluciones: [0, 0, 0, 0, 0, 0, 0, 0, 4, 3, 4, 2, 1]
+            },
+            // Vista 0.1: Inventario Completo en Vivo
+            inventarioEnVivo: [
+                { codigo: 'ROT-01', marca: 'Bosch', modelo: 'GBH 2-28 D', rubro: 'Demolición', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-A1', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'ROT-02', marca: 'Bosch', modelo: 'GBH 2-28 D', rubro: 'Demolición', estado: 'EN_USO', semaforo: '🟡 EN_USO', ubicacion: 'EN FRENTE: Subsuelo Estacionamiento', custodio: 'Juan Manuel Pérez', cuadrilla: 'Cuadrilla Alfa', art: 'HABILITADO', horas: 8.0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'ROT-03', marca: 'Bosch', modelo: 'GBH 2-28 D', rubro: 'Demolición', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-A1', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'DEM-01', marca: 'DeWalt', modelo: 'D25901K Demoledor 10kg', rubro: 'Demolición', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-A2', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'DEM-02', marca: 'DeWalt', modelo: 'D25901K Demoledor 10kg', rubro: 'Demolición', estado: 'EN_USO', semaforo: '🟡 EN_USO', ubicacion: 'EN FRENTE: Frente Fundaciones', custodio: 'Martín Benítez', cuadrilla: 'Cuadrilla Alfa', art: 'HABILITADO', horas: 7.5, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'AMO-01', marca: 'DeWalt', modelo: 'DWE4212 Amoladora 4.5"', rubro: 'Corte', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-B1', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'AMO-02', marca: 'DeWalt', modelo: 'DWE4212 Amoladora 4.5"', rubro: 'Corte', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-B1', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'AMO-03', marca: 'Bosch', modelo: 'GWS 22-230 Amoladora 9"', rubro: 'Corte', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-B2', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'AMO-04', marca: 'Bosch', modelo: 'GWS 22-230 Amoladora 9"', rubro: 'Corte', estado: 'EN_USO', semaforo: '🟡 EN_USO', ubicacion: 'EN FRENTE: Losa y Encofrado Piso 2', custodio: 'Lucas Ferreyra', cuadrilla: 'Cuadrilla Beta', art: 'HABILITADO', horas: 7.3, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'SEN-01', marca: 'Makita', modelo: 'LW1401 Cortadora Sensitiva', rubro: 'Corte', estado: 'EN_MANTENIMIENTO', semaforo: '🔴 EN_MANTENIMIENTO', ubicacion: 'TALLER MECÁNICO (Cuarentena)', custodio: 'Esteban Quispe (Mecánico)', cuadrilla: 'Taller', art: 'HABILITADO', horas: 0, alerta: 'ALERTA: Equipo en reparación técnica' },
+                { codigo: 'SEN-02', marca: 'Makita', modelo: 'LW1401 Cortadora Sensitiva', rubro: 'Corte', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-B3', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'HOR-01', marca: 'Menegotti', modelo: 'Hormigonera Trompito 130L', rubro: 'Hormigón', estado: 'EN_USO', semaforo: '🟡 EN_USO', ubicacion: 'EN FRENTE: Frente Fundaciones', custodio: 'Juan Manuel Pérez', cuadrilla: 'Cuadrilla Alfa', art: 'HABILITADO', horas: 8.0, alerta: 'ADVERTENCIA: Horómetro superó 100 hs (Derivar a service)' },
+                { codigo: 'HOR-02', marca: 'Menegotti', modelo: 'Hormigonera Trompito 130L', rubro: 'Hormigón', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: PATIO EXTERIOR', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'VIB-01', marca: 'Honda / Niwa', modelo: 'Vibrador de Inmersión', rubro: 'Hormigón', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-C1', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'VIB-02', marca: 'Honda / Niwa', modelo: 'Vibrador de Inmersión', rubro: 'Hormigón', estado: 'EN_USO', semaforo: '🟡 EN_USO', ubicacion: 'EN FRENTE: Frente Fundaciones', custodio: 'Martín Benítez', cuadrilla: 'Cuadrilla Alfa', art: 'HABILITADO', horas: 7.2, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'NIV-01', marca: 'Bosch', modelo: 'GLL 3-80 Nivel Láser 360°', rubro: 'Medición', estado: 'VENCIDO', semaforo: '🔴 VENCIDO_RETENCION', ubicacion: 'EN FRENTE: Torre Principal (Piso 4)', custodio: 'Jorge Daniel Ramos', cuadrilla: 'Cuadrilla Beta', art: 'HABILITADO', horas: 72.0, alerta: 'CRÍTICO: Superó las 72 hs sin devolución' },
+                { codigo: 'NIV-02', marca: 'DeWalt', modelo: 'DW088K Nivel Láser', rubro: 'Medición', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-D1', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'GEN-01', marca: 'Honda', modelo: 'EG6500 Generador 6.5kVA', rubro: 'Generación', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: PATIO EXTERIOR', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'SOL-01', marca: 'Esab', modelo: 'LHN 242i Plus Inverter', rubro: 'Soldadura', estado: 'EN_USO', semaforo: '🟡 EN_USO', ubicacion: 'EN FRENTE: Taller Central', custodio: 'Carlos Alberto Gómez', cuadrilla: 'Cuadrilla Delta', art: 'HABILITADO', horas: 7.0, alerta: 'OPERACIÓN NORMAL' },
+                { codigo: 'SOL-02', marca: 'Esab', modelo: 'LHN 242i Plus Inverter', rubro: 'Soldadura', estado: 'DISPONIBLE', semaforo: '🟢 DISPONIBLE', ubicacion: 'EN PAÑOL: ESTANTE-D2', custodio: 'En custodia de Pañol', cuadrilla: '-', art: 'NO_APLICA', horas: 0, alerta: 'OPERACIÓN NORMAL' }
+            ]
+        };
+
+
+        // MOTOR DE ESTADOS REACTIVO Y DICCIONARIO SEMÁNTICO
+        const diccionarioSemantico = {
+            maquinarias: [
+                { idModelo: 1, codigos: ['ROT-01', 'ROT-02', 'ROT-03'], terminos: ['rotomartillo', 'demoledora chica', 'percutor', 'sds', 'bosch chico', 'taladro grande'] },
+                { idModelo: 2, codigos: ['DEM-01', 'DEM-02'], terminos: ['demoledor', 'martillo demoledor', 'martillo de diez', '10 kilos', 'dewalt grande', 'demoledor pesado'] },
+                { idModelo: 4, codigos: ['AMO-01', 'AMO-02'], terminos: ['amoladora chica', 'cuatro y medio', 'amoladorita', '115', 'dewalt chica', 'amoladora de mano'] },
+                { idModelo: 5, codigos: ['AMO-03', 'AMO-04'], terminos: ['amoladora grande', 'de nueve', 'de 230', 'amoladora pesada', 'bosch grande'] },
+                { idModelo: 6, codigos: ['SEN-01', 'SEN-02'], terminos: ['sensitiva', 'cortadora de hierro', 'sierra sensitiva', 'de banco', 'tronzadora', 'makita'] },
+                { idModelo: 7, codigos: ['HOR-01', 'HOR-02'], terminos: ['trompito', 'hormigonera', 'trompillo', 'mezcladora', 'trompo'] },
+                { idModelo: 8, codigos: ['VIB-01', 'VIB-02'], terminos: ['vibrador', 'chancha', 'aguja', 'vibrador de inmersión'] },
+                { idModelo: 9, codigos: ['NIV-01'], terminos: ['nivel', 'láser', 'nivel láser', 'proyector', 'nivel 360', 'bosch láser'] },
+                { idModelo: 10, codigos: ['NIV-02'], terminos: ['nivel chico', 'autonivelante', 'nivel dewalt'] },
+                { idModelo: 11, codigos: ['GEN-01'], terminos: ['generador', 'grupo electrógeno', 'grupo', 'motor de luz'] },
+                { idModelo: 12, codigos: ['SOL-01', 'SOL-02'], terminos: ['soldadora', 'inverter', 'máquina de soldar', 'esab'] }
+            ],
+            sectores: [
+                { codigo: 'LOSA_P2', nombre: 'Losa y Encofrado Piso 2', terminos: ['losa', 'segunda planta', 'piso dos', 'piso 2', 'segundo piso', 'encofrado'] },
+                { codigo: 'FUNDACIONES', nombre: 'Frente Fundaciones y Pilotes', terminos: ['fundaciones', 'el pozo', 'los pilotes', 'subsuelo dos', 'subsuelo -2', 'cimientos'] },
+                { codigo: 'SUBSUELO', nombre: 'Subsuelo Estacionamiento', terminos: ['subsuelo', 'estacionamiento', 'cocheras', 'garage'] },
+                { codigo: 'TORRE_A', nombre: 'Torre Principal y Fachada', terminos: ['torre', 'fachada', 'piso cuatro', 'piso 4', 'torre a'] },
+                { codigo: 'SOLDADURA_TALLER', nombre: 'Taller Central de Mantenimiento', terminos: ['taller', 'herrería', 'soldadura'] },
+                { codigo: 'PANOL_CENTRAL', nombre: 'Pañol Central y Obrador', terminos: ['pañol', 'obrador', 'mostrador'] }
+            ]
+        };
+
+        function cargarEjemploVoz() {
+            const v = document.getElementById('select-ejemplo-voz').value;
+            const inp = document.getElementById('input-frase-voz');
+            if (v === '1') inp.value = "Soy Roberto Méndez legajo 1001, me llevo la amoladora chica a la losa de segunda planta";
+            if (v === '2') inp.value = "Hola soy Juan Pérez legajo 1011, sacame el trompito para fundaciones";
+            if (v === '3') inp.value = "Soy Raúl Benítez legajo 1015, dame la amoladora chica";
+            if (v === '4') inp.value = "Soy Lucas Ferreyra legajo 1022, me llevo la amoladora grande a losa dos";
+            if (v === '5') inp.value = "Soy Roberto Méndez legajo 1001, te devuelvo la amoladora chica que ya terminé";
+            if (v === '6') inp.value = "Soy Matías Ruiz legajo 1032, te devuelvo la sensitiva que tira chispas y hace ruido";
+        }
+
+        function procesarComandoVoz() {
+            const frase = document.getElementById('input-frase-voz').value.toLowerCase();
+            const boxFeedback = document.getElementById('box-feedback-nlu');
+            const badgeEstado = document.getElementById('badge-nlu-estado');
+            const txtResolucion = document.getElementById('texto-nlu-resolucion');
+            const txtImpacto = document.getElementById('texto-nlu-impacto');
+            boxFeedback.classList.remove('hidden');
+
+            // 1. Detectar Operario por legajo o nombre
+            let operarioEncontrado = null;
+            datosDW.operarios.forEach(op => {
+                if (frase.includes(String(op.legajo)) || frase.includes(op.nombre.toLowerCase())) {
+                    operarioEncontrado = op;
+                }
+            });
+
+            if (!operarioEncontrado) {
+                badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-rose-500 text-slate-950 animate-pulse";
+                badgeEstado.innerText = "🚫 ERROR: OPERARIO NO IDENTIFICADO";
+                txtResolucion.innerText = "No se detectó un Legajo o Nombre válido en el padrón de 16 operarios.";
+                txtImpacto.innerText = "La base de datos bloqueó la transacción por seguridad.";
+                return;
+            }
+
+            // CANDADO 1: ART VIGENTE
+            if (operarioEncontrado.art !== 'HABILITADO') {
+                badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-rose-500 text-slate-950 animate-pulse";
+                badgeEstado.innerText = "🚫 BLOQUEO PREVENTIVO ART (" + operarioEncontrado.art + ")";
+                txtResolucion.innerText = "Operario " + operarioEncontrado.nombre + " (Legajo " + operarioEncontrado.legajo + ") tiene SUSPENSIÓN MÉDICA.";
+                txtImpacto.innerText = "Prohibido el despacho de herramientas por ley de Higiene y Seguridad.";
+                return;
+            }
+
+            // 2. Detectar Intención: PRESTAMO vs DEVOLUCION
+            const esDevolucion = frase.includes('devuelvo') || frase.includes('dejo') || frase.includes('terminé') || frase.includes('traigo') || frase.includes('reingreso');
+            const reportaAveria = frase.includes('chispas') || frase.includes('ruido') || frase.includes('rota') || frase.includes('humo') || frase.includes('quemado');
+
+            // 3. Detectar Herramienta mediante Diccionario Semántico
+            let grupoHerramienta = null;
+            diccionarioSemantico.maquinarias.forEach(m => {
+                m.terminos.forEach(term => {
+                    if (frase.includes(term)) grupoHerramienta = m;
+                });
+            });
+
+            // 4. Detectar Sector Destino
+            let sectorDestino = diccionarioSemantico.sectores[0]; // default losa
+            diccionarioSemantico.sectores.forEach(s => {
+                s.terminos.forEach(term => {
+                    if (frase.includes(term)) sectorDestino = s;
+                });
+            });
+
+            if (!grupoHerramienta) {
+                badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-amber-500 text-slate-950";
+                badgeEstado.innerText = "⚠️ HERRAMIENTA NO RECONOCIDA";
+                txtResolucion.innerText = "No se reconoció el término coloquial en el diccionario de 20 máquinas.";
+                txtImpacto.innerText = "Por favor reformule utilizando la jerga habitual (ej: rotomartillo, amoladora, trompito).";
+                return;
+            }
+
+            if (!esDevolucion) {
+                // FLUJO DE RETIRO / PRÉSTAMO
+                // Buscar si alguna máquina de este tipo está DISPONIBLE
+                const maqLibre = datosDW.inventarioEnVivo.find(inv => grupoHerramienta.codigos.includes(inv.codigo) && inv.estado === 'DISPONIBLE');
+
+                if (!maqLibre) {
+                    badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-rose-500 text-slate-950 animate-pulse";
+                    badgeEstado.innerText = "🚫 MÁQUINA NO DISPONIBLE (OCUPADA O EN TALLER)";
+                    txtResolucion.innerText = "Todas las unidades de [" + grupoHerramienta.codigos.join(', ') + "] están actualmente EN USO en otros frentes.";
+                    txtImpacto.innerText = "Nadie más puede pedirla hasta que sea devuelta a pañol central.";
+                    return;
+                }
+
+                // MUTACIÓN ATÓMICA EN VIVO
+                maqLibre.estado = 'EN_USO';
+                maqLibre.semaforo = '🟡 EN_USO';
+                maqLibre.custodio = operarioEncontrado.nombre;
+                maqLibre.cuadrilla = operarioEncontrado.cuadrilla;
+                maqLibre.art = operarioEncontrado.art;
+                maqLibre.ubicacion = 'EN FRENTE: ' + sectorDestino.nombre;
+                maqLibre.horas = 8.0;
+                maqLibre.alerta = 'OPERACIÓN NORMAL';
+
+                operarioEncontrado.prestamos++;
+
+                actualizarDashboardEnVivo();
+
+                badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-emerald-500 text-slate-950 shadow";
+                badgeEstado.innerText = "✅ RETIRO AUTORIZADO Y BLOQUEADO EN BD";
+                txtResolucion.innerText = "Operario #" + operarioEncontrado.legajo + " -> " + maqLibre.codigo + " (" + maqLibre.modelo + ") hacia " + sectorDestino.codigo;
+                txtImpacto.innerText = "La máquina pasa a EN_USO. Ahora hay " + contarDisponibles() + " disponibles. Queda BLOQUEADA para otros.";
+
+            } else {
+                // FLUJO DE DEVOLUCIÓN
+                // Buscar qué máquina de este tipo tiene en custodia este operario
+                let maqPrestada = datosDW.inventarioEnVivo.find(inv => grupoHerramienta.codigos.includes(inv.codigo) && inv.custodio === operarioEncontrado.nombre && inv.estado === 'EN_USO');
+
+                // Si no encontramos con su nombre exacto, buscamos si hay alguna del grupo en uso para simular
+                if (!maqPrestada) {
+                    maqPrestada = datosDW.inventarioEnVivo.find(inv => grupoHerramienta.codigos.includes(inv.codigo) && inv.estado === 'EN_USO');
+                }
+
+                if (!maqPrestada) {
+                    badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-amber-500 text-slate-950";
+                    badgeEstado.innerText = "⚠️ NO FIGURA PRESTADA";
+                    txtResolucion.innerText = "La herramienta ya figura en Pañol o no está en custodia de este operario.";
+                    txtImpacto.innerText = "No se requiere acción de devolución.";
+                    return;
+                }
+
+                // MUTACIÓN DE RETORNO
+                if (reportaAveria) {
+                    maqPrestada.estado = 'EN_MANTENIMIENTO';
+                    maqPrestada.semaforo = '🔴 EN_MANTENIMIENTO';
+                    maqPrestada.ubicacion = 'TALLER MECÁNICO (Cuarentena por Avería)';
+                    maqPrestada.custodio = 'Esteban Quispe (Mecánico)';
+                    maqPrestada.alerta = 'ALERTA: Equipo averiado reportado por voz';
+                    badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-amber-500 text-slate-950";
+                    badgeEstado.innerText = "🛠️ DERIVADO A TALLER MECÁNICO POR AVERÍA";
+                    txtResolucion.innerText = "Se registró la falla y se abrió orden correctiva de service para " + maqPrestada.codigo;
+                    txtImpacto.innerText = "La máquina no está disponible para nadie hasta ser reparada por el taller.";
+                } else {
+                    maqPrestada.estado = 'DISPONIBLE';
+                    maqPrestada.semaforo = '🟢 DISPONIBLE';
+                    maqPrestada.ubicacion = 'EN PAÑOL: ' + (maqPrestada.codigo.includes('ROT') ? 'ESTANTE-A1' : (maqPrestada.codigo.includes('AMO') ? 'ESTANTE-B1' : 'PATIO EXTERIOR'));
+                    maqPrestada.custodio = 'En custodia de Pañol';
+                    maqPrestada.cuadrilla = '-';
+                    maqPrestada.art = 'NO_APLICA';
+                    maqPrestada.horas = 0;
+                    maqPrestada.alerta = 'OPERACIÓN NORMAL';
+                    badgeEstado.className = "font-bold px-2.5 py-1 rounded text-xs bg-emerald-500 text-slate-950 shadow";
+                    badgeEstado.innerText = "✅ DEVOLUCIÓN COMPLETADA (CUSTODIA LIBERADA)";
+                    txtResolucion.innerText = maqPrestada.codigo + " reingresada a pañol central en estante correspondiente.";
+                    txtImpacto.innerText = "La máquina vuelve a figurar DISPONIBLE. Ahora hay " + contarDisponibles() + " disponibles en pañol.";
+                }
+
+                actualizarDashboardEnVivo();
+            }
+        }
+
+        function contarDisponibles() {
+            return datosDW.inventarioEnVivo.filter(i => i.estado === 'DISPONIBLE').length;
+        }
+
+        function actualizarDashboardEnVivo() {
+            const total = datosDW.inventarioEnVivo.length; // 20
+            const disp = contarDisponibles();
+            const enUso = datosDW.inventarioEnVivo.filter(i => i.estado === 'EN_USO' || i.estado === 'VENCIDO').length;
+            const taller = datosDW.inventarioEnVivo.filter(i => i.estado === 'EN_MANTENIMIENTO').length;
+
+            const tasaOcupacion = ((enUso / total) * 100).toFixed(1);
+            const tasaDisp = ((disp / total) * 100).toFixed(1);
+
+            // Actualizar tarjetas de cabecera visualmente
+            const cardOcup = document.querySelector('#seccion-kpis .text-xl');
+            if (cardOcup) cardOcup.innerText = tasaOcupacion + '%';
+
+            // Actualizar tablas
+            renderizarTablas();
+        }
+
+        function resetearSimulador() {
+            location.reload();
+        }
+
+        // RENDERIZAR TABLAS
+        function renderizarTablas() {
+            // 1. Ranking Operarios
+            const tbodyOp = document.getElementById('tbody-ranking-operarios');
+            tbodyOp.innerHTML = datosDW.operarios.map(op => `
+                <tr class="hover:bg-slate-800/40 transition ${op.demoras > 0 ? 'bg-rose-500/5' : ''}">
+                    <td class="py-2.5 font-mono text-slate-400">#${op.legajo}</td>
+                    <td class="py-2.5 font-bold text-white">${op.nombre}</td>
+                    <td class="py-2.5 text-slate-300">${op.puesto}</td>
+                    <td class="py-2.5 text-slate-400">${op.cuadrilla}</td>
+                    <td class="py-2.5 text-center">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${op.art === 'HABILITADO' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}">
+                            ${op.art}
+                        </span>
+                    </td>
+                    <td class="py-2.5 text-center font-bold text-white">${op.prestamos}</td>
+                    <td class="py-2.5 text-center font-bold ${op.demoras > 0 ? 'text-rose-400' : 'text-slate-400'}">${op.demoras}</td>
+                    <td class="py-2.5 text-center font-mono font-bold ${op.horasDemora > 20 ? 'text-rose-400' : (op.horasDemora > 0 ? 'text-amber-400' : 'text-slate-400')}">
+                        ${op.horasDemora.toFixed(1)} hs
+                    </td>
+                    <td class="py-2.5 text-center font-bold">
+                        <span class="px-2 py-0.5 rounded text-[10px] ${op.semaforo.includes('CRITICA') ? 'bg-rose-500 text-slate-950 font-extrabold animate-pulse' : (op.semaforo.includes('LEVE') ? 'bg-amber-500/20 text-amber-300' : (op.semaforo.includes('BLOQUEADO') ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/20 text-emerald-400'))}">
+                            ${op.semaforo}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 2. Horómetros Zona Roja
+            const tbodyHor = document.getElementById('tbody-horometros');
+            tbodyHor.innerHTML = datosDW.horometros.map(h => {
+                const pct = Math.min(Math.round((h.hs / h.lim) * 100), 100);
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 font-mono font-bold text-emerald-400">${h.codigo}</td>
+                        <td class="py-2.5 font-bold text-white">${h.modelo}</td>
+                        <td class="py-2.5 text-slate-300">${h.marca}</td>
+                        <td class="py-2.5 text-center font-mono font-extrabold text-white">${h.hs.toFixed(1)} hs</td>
+                        <td class="py-2.5 text-center font-mono text-slate-400">${h.lim} hs</td>
+                        <td class="py-2.5 w-48">
+                            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                                <div class="${h.color} h-2.5 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                            <span class="text-[9px] text-slate-400 mt-0.5 block text-right font-mono">${pct}% del ciclo</span>
+                        </td>
+                        <td class="py-2.5 text-center font-bold text-[10px]">
+                            <span class="px-2 py-0.5 rounded ${h.estado.includes('AMARILLA') ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 animate-pulse' : (h.estado.includes('TALLER') ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30')}">
+                                ${h.estado}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 3. Inventario en Vivo
+            renderizarInventario(datosDW.inventarioEnVivo);
+        }
+
+        function renderizarInventario(lista) {
+            const tbodyInv = document.getElementById('tbody-inventario-en-vivo');
+            tbodyInv.innerHTML = lista.map(item => `
+                <tr class="hover:bg-slate-800/40 transition ${item.estado === 'VENCIDO' ? 'bg-rose-500/10' : ''}">
+                    <td class="py-2.5 font-mono font-bold text-emerald-400">${item.codigo}</td>
+                    <td class="py-2.5 font-bold text-white">${item.marca} ${item.modelo}</td>
+                    <td class="py-2.5 text-slate-400">${item.rubro}</td>
+                    <td class="py-2.5 text-center font-bold text-[10px]">
+                        <span class="px-2 py-0.5 rounded ${item.estado === 'DISPONIBLE' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : (item.estado === 'EN_USO' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-rose-500 text-slate-950 font-extrabold animate-pulse')}">
+                            ${item.semaforo}
+                        </span>
+                    </td>
+                    <td class="py-2.5 text-slate-300">${item.ubicacion}</td>
+                    <td class="py-2.5 text-slate-200 font-medium">${item.custodio}</td>
+                    <td class="py-2.5 text-slate-400">${item.cuadrilla}</td>
+                    <td class="py-2.5 text-center">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${item.art === 'HABILITADO' ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-500'}">
+                            ${item.art}
+                        </span>
+                    </td>
+                    <td class="py-2.5 text-center font-mono font-bold ${item.horas > 24 ? 'text-rose-400' : 'text-slate-300'}">
+                        ${item.horas > 0 ? item.horas.toFixed(1) + ' hs' : '-'}
+                    </td>
+                    <td class="py-2.5 font-bold text-[10px] ${item.alerta.includes('CRÍTICO') ? 'text-rose-400 animate-pulse' : (item.alerta.includes('ADVERTENCIA') ? 'text-amber-400' : 'text-slate-400')}">
+                        ${item.alerta}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filtrarInventario() {
+            const query = document.getElementById('input-buscar-herramienta').value.toLowerCase();
+            const filtroEstado = document.getElementById('select-filtro-estado').value;
+
+            const filtrados = datosDW.inventarioEnVivo.filter(item => {
+                const coincideTexto = item.codigo.toLowerCase().includes(query) ||
+                                      item.marca.toLowerCase().includes(query) ||
+                                      item.modelo.toLowerCase().includes(query) ||
+                                      item.custodio.toLowerCase().includes(query);
+                const coincideEstado = (filtroEstado === 'TODOS') || (item.estado === filtroEstado);
+                return coincideTexto && coincideEstado;
+            });
+
+            renderizarInventario(filtrados);
+        }
+
+        // RENDERIZAR GRÁFICOS CHART.JS
+        function renderizarGraficos() {
+            // Chart 1: Sectores (Barras Horizontales)
+            const ctxSec = document.getElementById('chart-sectores').getContext('2d');
+            new Chart(ctxSec, {
+                type: 'bar',
+                data: {
+                    labels: datosDW.sectores.labels,
+                    datasets: [
+                        {
+                            label: 'Horas Retención Acumuladas',
+                            data: datosDW.sectores.horas,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Cantidad de Préstamos',
+                            data: datosDW.sectores.prestamos.map(p => p * 5), // escala visual
+                            backgroundColor: '#06b6d4',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { size: 10 } } }
+                    },
+                    scales: {
+                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // Chart 2: Top Rotación (Barras)
+            const ctxRot = document.getElementById('chart-rotacion').getContext('2d');
+            new Chart(ctxRot, {
+                type: 'bar',
+                data: {
+                    labels: datosDW.rotacion.labels,
+                    datasets: [{
+                        label: 'Salidas de Préstamo',
+                        data: datosDW.rotacion.salidas,
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1', font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // Chart 3: Dispersión Fallas y Costos
+            const ctxDisp = document.getElementById('chart-dispersion').getContext('2d');
+            new Chart(ctxDisp, {
+                type: 'scatter',
+                data: {
+                    datasets: datosDW.dispersion.map(d => ({
+                        label: `${d.marca} ${d.modelo}`,
+                        data: [{ x: d.horas, y: d.fallas }],
+                        backgroundColor: d.costo > 50000 ? '#ef4444' : '#eab308',
+                        pointRadius: Math.max(Math.round(d.costo / 7000), 8)
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { size: 9 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.dataset.label}: ${ctx.raw.x} hs uso, Costo: $${datosDW.dispersion[ctx.datasetIndex].costo} ARS`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Horas de Uso al Fallar', color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+                        y: { title: { display: true, text: 'Frecuencia Fallas', color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', stepSize: 1 } }
+                    }
+                }
+            });
+
+            // Chart 4: Picos Horarios (Líneas Temporales)
+            const ctxPic = document.getElementById('chart-picos-horarios').getContext('2d');
+            new Chart(ctxPic, {
+                type: 'line',
+                data: {
+                    labels: datosDW.picosHorarios.horas,
+                    datasets: [
+                        {
+                            label: 'Despachos Salida (Retiro)',
+                            data: datosDW.picosHorarios.salidas,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5
+                        },
+                        {
+                            label: 'Devoluciones Reingreso',
+                            data: datosDW.picosHorarios.devoluciones,
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // Chart 5: Severidad (Dona)
+            const ctxSev = document.getElementById('chart-severidad').getContext('2d');
+            new Chart(ctxSev, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Crítica (Chispas/Humo)', 'Grave (Engranajes)', 'Moderada (Carbones)', 'Leve (Calibración)'],
+                    datasets: [{
+                        data: [1, 1, 2, 1],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 9 }, boxWidth: 10 } }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        // CONTROL DE PESTAÑAS
+        function setTab(tab) {
+            // Actualizar botones
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.className = 'tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+            });
+            const activeBtn = document.getElementById('tab-' + tab);
+            if (activeBtn) {
+                activeBtn.className = 'tab-btn px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold shadow transition';
+            }
+
+            const cEje1 = document.getElementById('container-eje1');
+            const cEje2 = document.getElementById('container-eje2');
+            const cEje3 = document.getElementById('container-eje3');
+            const cVivo = document.getElementById('container-en-vivo');
+            const cKpi  = document.getElementById('seccion-kpis');
+
+            if (tab === 'todos') {
+                cKpi.style.display = 'block';
+                cEje1.style.display = 'block';
+                cEje2.style.display = 'block';
+                cEje3.style.display = 'block';
+                cVivo.style.display = 'block';
+            } else if (tab === 'eje1') {
+                cKpi.style.display = 'block';
+                cEje1.style.display = 'block';
+                cEje2.style.display = 'none';
+                cEje3.style.display = 'none';
+                cVivo.style.display = 'none';
+            } else if (tab === 'eje2') {
+                cKpi.style.display = 'block';
+                cEje1.style.display = 'none';
+                cEje2.style.display = 'block';
+                cEje3.style.display = 'none';
+                cVivo.style.display = 'none';
+            } else if (tab === 'eje3') {
+                cKpi.style.display = 'block';
+                cEje1.style.display = 'none';
+                cEje2.style.display = 'none';
+                cEje3.style.display = 'block';
+                cVivo.style.display = 'none';
+            } else if (tab === 'en-vivo') {
+                cKpi.style.display = 'none';
+                cEje1.style.display = 'none';
+                cEje2.style.display = 'none';
+                cEje3.style.display = 'none';
+                cVivo.style.display = 'block';
+            }
+        }
+
+        function exportarReportePDF() {
+            window.print();
+        }
+
+        // INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', () => {
+            renderizarTablas();
+            renderizarGraficos();
+            setTab('todos');
+        });
+    </script>
+</body>
+</html>
